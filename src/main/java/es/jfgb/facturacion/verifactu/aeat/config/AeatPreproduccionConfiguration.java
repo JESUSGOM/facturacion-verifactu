@@ -8,6 +8,7 @@ import es.jfgb.facturacion.verifactu.aeat.AeatResultadoEnvioMapper;
 import es.jfgb.facturacion.verifactu.aeat.AeatSolicitudAltaXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatVerifactuProvider;
 import es.jfgb.facturacion.verifactu.aeat.security.AeatSoapTlsConfigurer;
+import es.jfgb.facturacion.verifactu.aeat.security.AeatSoapTimeoutConfigurer;
 import es.jfgb.facturacion.verifactu.aeat.soap.AeatSoapGateway;
 import es.jfgb.facturacion.verifactu.aeat.soap.AeatSoapPruebasGateway;
 import es.jfgb.facturacion.verifactu.provider.VerifactuProvider;
@@ -51,6 +52,16 @@ public class AeatPreproduccionConfiguration {
          * explícitamente el certificado cliente de Windows-MY.
          */
         tlsConfigurer.configurar(
+                port
+        );
+
+        /*
+         * Limites del transporte SOAP:
+         *
+         * - establecimiento de conexion
+         * - espera de lectura de respuesta
+         */
+        AeatSoapTimeoutConfigurer.configurar(
                 port
         );
 
