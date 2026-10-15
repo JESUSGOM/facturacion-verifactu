@@ -31,6 +31,9 @@ public class AeatVerifactuProvider
     private final AeatResultadoEnvioMapper
             resultadoEnvioMapper;
 
+    private AeatXmlSchemaValidator
+            xmlSchemaValidator;
+
     /*
      * Permanece null cuando se utiliza el constructor
      * historico de cinco argumentos.
@@ -93,12 +96,47 @@ public class AeatVerifactuProvider
         this.resultadoEnvioMapper =
                 resultadoEnvioMapper;
 
+        this.xmlSchemaValidator =
+                null;
+
         /*
          * Bloqueo deliberado de ANULACION para el
          * constructor que usa actualmente Spring.
          */
         this.envioAnulacionExecutor =
                 null;
+    }
+
+    /**
+     * Constructor utilizado por Spring en aeat-pre.
+     *
+     * Exige validacion XSD local antes de permitir
+     * que una peticion ALTA alcance el gateway SOAP.
+     */
+    public AeatVerifactuProvider(
+            AeatSolicitudAltaXmlBuilder solicitudAltaXmlBuilder,
+            AeatSoapGateway soapGateway,
+            AeatRespuestaAltaXmlBuilder respuestaAltaXmlBuilder,
+            AeatRespuestaAltaValidator respuestaAltaValidator,
+            AeatResultadoEnvioMapper resultadoEnvioMapper,
+            AeatXmlSchemaValidator xmlSchemaValidator) {
+
+        this(
+                solicitudAltaXmlBuilder,
+                soapGateway,
+                respuestaAltaXmlBuilder,
+                respuestaAltaValidator,
+                resultadoEnvioMapper
+        );
+
+        if (xmlSchemaValidator == null) {
+            throw new IllegalArgumentException(
+                    "AeatXmlSchemaValidator no puede ser nulo"
+            );
+        }
+
+        this.xmlSchemaValidator =
+                xmlSchemaValidator;
     }
 
     /**
@@ -182,6 +220,12 @@ public class AeatVerifactuProvider
 
         RegistroFacturaType registroFactura =
                 registros.get(0);
+
+        if (xmlSchemaValidator != null) {
+            xmlSchemaValidator.validar(
+                    peticionXml
+            );
+        }
 
         /*
          * =====================================================

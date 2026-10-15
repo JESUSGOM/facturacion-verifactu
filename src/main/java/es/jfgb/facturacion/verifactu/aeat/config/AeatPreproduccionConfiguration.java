@@ -7,6 +7,7 @@ import es.jfgb.facturacion.verifactu.aeat.AeatRespuestaAltaXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatResultadoEnvioMapper;
 import es.jfgb.facturacion.verifactu.aeat.AeatSolicitudAltaXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatVerifactuProvider;
+import es.jfgb.facturacion.verifactu.aeat.AeatXmlSchemaValidator;
 import es.jfgb.facturacion.verifactu.aeat.security.AeatSoapTlsConfigurer;
 import es.jfgb.facturacion.verifactu.aeat.security.AeatSoapTimeoutConfigurer;
 import es.jfgb.facturacion.verifactu.aeat.soap.AeatSoapGateway;
@@ -83,14 +84,16 @@ public class AeatPreproduccionConfiguration {
             AeatSoapGateway aeatSoapGateway,
             AeatRespuestaAltaXmlBuilder respuestaAltaXmlBuilder,
             AeatRespuestaAltaValidator respuestaAltaValidator,
-            AeatResultadoEnvioMapper resultadoEnvioMapper) {
+            AeatResultadoEnvioMapper resultadoEnvioMapper,
+            AeatXmlSchemaValidator xmlSchemaValidator) {
 
         return new AeatVerifactuProvider(
                 solicitudAltaXmlBuilder,
                 aeatSoapGateway,
                 respuestaAltaXmlBuilder,
                 respuestaAltaValidator,
-                resultadoEnvioMapper
+                resultadoEnvioMapper,
+                xmlSchemaValidator
         );
     }
 }

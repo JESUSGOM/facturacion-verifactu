@@ -6,6 +6,7 @@ import es.jfgb.facturacion.verifactu.aeat.AeatRespuestaAltaXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatResultadoEnvioMapper;
 import es.jfgb.facturacion.verifactu.aeat.AeatSolicitudAltaXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatVerifactuProvider;
+import es.jfgb.facturacion.verifactu.aeat.AeatXmlSchemaValidator;
 import es.jfgb.facturacion.verifactu.aeat.security.AeatSoapTlsConfigurer;
 import es.jfgb.facturacion.verifactu.aeat.soap.AeatSoapGateway;
 import es.jfgb.facturacion.verifactu.aeat.soap.AeatSoapPruebasGateway;
@@ -143,6 +144,11 @@ class AeatPreproduccionConfigurationTest {
                         AeatResultadoEnvioMapper.class
                 );
 
+        AeatXmlSchemaValidator xmlSchemaValidator =
+                mock(
+                        AeatXmlSchemaValidator.class
+                );
+
         VerifactuProvider provider =
                 configuration
                         .aeatVerifactuProvider(
@@ -150,7 +156,8 @@ class AeatPreproduccionConfigurationTest {
                                 soapGateway,
                                 respuestaAltaXmlBuilder,
                                 respuestaAltaValidator,
-                                resultadoEnvioMapper
+                                resultadoEnvioMapper,
+                                xmlSchemaValidator
                         );
 
         assertInstanceOf(
