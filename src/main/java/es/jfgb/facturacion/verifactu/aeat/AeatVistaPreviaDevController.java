@@ -12,25 +12,27 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/dev/verifactu")
 public class AeatVistaPreviaDevController {
 
-    private final AeatVistaPreviaService
-            vistaPreviaService;
+    private final AeatPreparacionEnvioService
+            preparacionEnvioService;
 
     public AeatVistaPreviaDevController(
-            AeatVistaPreviaService vistaPreviaService) {
+            AeatPreparacionEnvioService preparacionEnvioService) {
 
-        this.vistaPreviaService =
-                vistaPreviaService;
+        this.preparacionEnvioService =
+                preparacionEnvioService;
     }
 
     /**
      * Genera una vista previa local del XML que
-     * correspondería al registro VERI*FACTU.
+     * corresponderia al registro VERI*FACTU.
      *
      * SOLO PERFIL DEV.
      *
      * Este endpoint:
      *
-     * - no envía nada a AEAT;
+     * - genera el XML localmente;
+     * - valida el XML contra los XSD locales de AEAT;
+     * - no envia nada a AEAT;
      * - no cambia el estado del registro;
      * - no incrementa intentos;
      * - no modifica la base de datos.
@@ -44,7 +46,7 @@ public class AeatVistaPreviaDevController {
             @PathVariable Long empresaId,
             @PathVariable Long registroId) {
 
-        return vistaPreviaService.generarXml(
+        return preparacionEnvioService.prepararXml(
                 empresaId,
                 registroId
         );
