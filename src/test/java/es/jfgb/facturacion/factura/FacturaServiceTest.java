@@ -5,6 +5,7 @@ import es.jfgb.facturacion.cliente.ClienteRepository;
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import es.jfgb.facturacion.producto.Producto;
 import es.jfgb.facturacion.producto.ProductoRepository;
 import es.jfgb.facturacion.serie.SerieFacturacion;
@@ -214,6 +215,121 @@ class FacturaServiceTest {
                 never()
         ).saveAndFlush(
                 any()
+        );
+    }
+
+    @Test
+    void modificarBorradorConProductoExentoConservaSnapshotFiscal() {
+
+        Factura factura =
+                borradorBase();
+
+        Cliente cliente =
+                clienteActivo(
+                        "Cliente exento"
+                );
+
+        cliente.setNif(
+                "11111111H"
+        );
+
+        SerieFacturacion serie =
+                serieActiva(
+                        "EX"
+                );
+
+        Producto producto =
+                producto(
+                        "Servicio exento",
+                        "100.00",
+                        "0.00",
+                        true
+                );
+
+        producto.setTratamientoFiscal(
+                TratamientoFiscal.E1
+        );
+
+        when(
+                facturaRepository.findConBloqueo(
+                        1L,
+                        100L
+                )
+        ).thenReturn(
+                Optional.of(factura)
+        );
+
+        when(
+                clienteRepository.findByIdAndEmpresa_Id(
+                        10L,
+                        1L
+                )
+        ).thenReturn(
+                Optional.of(cliente)
+        );
+
+        when(
+                serieRepository.findByIdAndEmpresa_Id(
+                        20L,
+                        1L
+                )
+        ).thenReturn(
+                Optional.of(serie)
+        );
+
+        when(
+                productoRepository.findByIdAndEmpresa_Id(
+                        30L,
+                        1L
+                )
+        ).thenReturn(
+                Optional.of(producto)
+        );
+
+        when(
+                facturaRepository.saveAndFlush(
+                        factura
+                )
+        ).thenReturn(
+                factura
+        );
+
+        FacturaResponse response =
+                service.modificarBorrador(
+                        1L,
+                        100L,
+                        request(
+                                10L,
+                                20L,
+                                30L,
+                                "1.0000"
+                        )
+                );
+
+        FacturaLinea linea =
+                factura.getLineas()
+                        .getFirst();
+
+        assertEquals(
+                TratamientoFiscal.E1,
+                linea.getTratamientoFiscal()
+        );
+
+        assertEquals(
+                new BigDecimal("0.00"),
+                linea.getCuotaImpuesto()
+        );
+
+        assertEquals(
+                new BigDecimal("100.00"),
+                factura.getTotal()
+        );
+
+        assertEquals(
+                TratamientoFiscal.E1,
+                response.lineas()
+                        .getFirst()
+                        .tratamientoFiscal()
         );
     }
 

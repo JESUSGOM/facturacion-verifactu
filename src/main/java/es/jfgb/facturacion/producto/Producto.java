@@ -2,6 +2,7 @@ package es.jfgb.facturacion.producto;
 
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -46,6 +47,11 @@ public class Producto {
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_impuesto", nullable = false, length = 10)
     private TipoImpuesto tipoImpuesto;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tratamiento_fiscal", nullable = false, length = 2)
+    private TratamientoFiscal tratamientoFiscal =
+            TratamientoFiscal.S1;
 
     @Column(
             name = "porcentaje_impuesto",
@@ -135,6 +141,15 @@ public class Producto {
 
     public void setTipoImpuesto(TipoImpuesto tipoImpuesto) {
         this.tipoImpuesto = tipoImpuesto;
+    }
+
+    public TratamientoFiscal getTratamientoFiscal() {
+        return tratamientoFiscal;
+    }
+
+    public void setTratamientoFiscal(
+            TratamientoFiscal tratamientoFiscal) {
+        this.tratamientoFiscal = tratamientoFiscal;
     }
 
     public BigDecimal getPorcentajeImpuesto() {

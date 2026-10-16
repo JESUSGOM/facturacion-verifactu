@@ -2,6 +2,7 @@ package es.jfgb.facturacion.verifactu;
 
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import es.jfgb.facturacion.factura.Factura;
 import es.jfgb.facturacion.factura.EstadoFactura;
 import es.jfgb.facturacion.factura.FacturaLinea;
@@ -1190,18 +1191,39 @@ public class RegistroFacturacionService {
                             impuesto
                     );
 
-            /*
-             * Primera versión:
-             * operación sujeta y no exenta,
-             * sin inversión del sujeto pasivo.
-             */
-            String calificacionOperacion =
-                    "S1";
+            TratamientoFiscal tratamientoFiscal =
+                    linea.getTratamientoFiscal() == null
+                            ? TratamientoFiscal.S1
+                            : linea.getTratamientoFiscal();
 
-            BigDecimal tipoImpositivo =
+            BigDecimal porcentaje =
                     normalizarTipoImpositivo(
                             linea.getPorcentajeImpuesto()
                     );
+
+            if (tratamientoFiscal.exigeCuotaCero()
+                    && porcentaje.signum() != 0) {
+
+                throw error(
+                        "Una operacion exenta o no sujeta "
+                                + "debe tener porcentaje de impuesto 0"
+                );
+            }
+
+            String calificacionOperacion =
+                    tratamientoFiscal.esExenta()
+                            ? null
+                            : tratamientoFiscal.name();
+
+            String operacionExenta =
+                    tratamientoFiscal.esExenta()
+                            ? tratamientoFiscal.name()
+                            : null;
+
+            BigDecimal tipoImpositivo =
+                    tratamientoFiscal == TratamientoFiscal.S1
+                            ? porcentaje
+                            : null;
 
             BigDecimal base =
                     normalizarImporte(
@@ -1213,11 +1235,21 @@ public class RegistroFacturacionService {
                             linea.getCuotaImpuesto()
                     );
 
+            if (tratamientoFiscal.exigeCuotaCero()
+                    && cuota.signum() != 0) {
+
+                throw error(
+                        "Una operacion exenta o no sujeta "
+                                + "no puede tener cuota repercutida"
+                );
+            }
+
             ClaveDesglose clave =
                     new ClaveDesglose(
                             impuesto,
                             claveRegimen,
                             calificacionOperacion,
+                            operacionExenta,
                             tipoImpositivo
                     );
 
@@ -1286,12 +1318,8 @@ public class RegistroFacturacionService {
                     clave.calificacionOperacion()
             );
 
-            /*
-             * No es una operación exenta en esta
-             * primera implementación.
-             */
             desglose.setOperacionExenta(
-                    null
+                    clave.operacionExenta()
             );
 
             desglose.setTipoImpositivo(
@@ -1307,7 +1335,11 @@ public class RegistroFacturacionService {
             );
 
             desglose.setCuotaRepercutida(
-                    totales.getCuota()
+                    "S1".equals(
+                            clave.calificacionOperacion()
+                    )
+                            ? totales.getCuota()
+                            : null
             );
 
             desglose.setTipoRecargoEquivalencia(
@@ -1758,6 +1790,7 @@ public class RegistroFacturacionService {
             String impuesto,
             String claveRegimen,
             String calificacionOperacion,
+            String operacionExenta,
             BigDecimal tipoImpositivo) {
     }
 

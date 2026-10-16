@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.factura;
 
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 
 import java.math.BigDecimal;
 
@@ -12,6 +13,7 @@ public record FacturaLineaResponse(
         BigDecimal precioUnitario,
         Integer signo,
         TipoImpuesto tipoImpuesto,
+        TratamientoFiscal tratamientoFiscal,
         BigDecimal porcentajeImpuesto,
         BigDecimal baseImponible,
         BigDecimal cuotaImpuesto,

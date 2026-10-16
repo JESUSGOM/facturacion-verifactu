@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.verifactu.aeat;
 
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.CalificacionOperacionType;
+import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.OperacionExentaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.ClaveTipoFacturaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.ClaveTipoRectificativaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.CountryType2;
@@ -724,24 +725,20 @@ public class AeatRegistroAltaMapper {
             );
         }
 
-        /*
-         * Primera versión:
-         * soportamos las operaciones que Gombeth Factura
-         * está generando actualmente:
-         *
-         * operación sujeta y no exenta,
-         * identificada mediante CalificacionOperacion.
-         *
-         * Las operaciones exentas se implementarán
-         * posteriormente de forma expresa.
-         */
-        if (origen.getOperacionExenta() != null
-                && !origen.getOperacionExenta()
-                .isBlank()) {
+        boolean tieneCalificacion =
+                tieneValor(
+                        origen.getCalificacionOperacion()
+                );
 
+        boolean tieneExencion =
+                tieneValor(
+                        origen.getOperacionExenta()
+                );
+
+        if (tieneCalificacion == tieneExencion) {
             throw new IllegalStateException(
-                    "El mapper AEAT actual todavía no "
-                            + "admite operaciones exentas"
+                    "Cada desglose debe indicar exactamente "
+                            + "CalificacionOperacion u OperacionExenta"
             );
         }
 
@@ -766,11 +763,19 @@ public class AeatRegistroAltaMapper {
             );
         }
 
-        detalle.setCalificacionOperacion(
-                convertirCalificacionOperacion(
-                        origen.getCalificacionOperacion()
-                )
-        );
+        if (tieneExencion) {
+            detalle.setOperacionExenta(
+                    convertirOperacionExenta(
+                            origen.getOperacionExenta()
+                    )
+            );
+        } else {
+            detalle.setCalificacionOperacion(
+                    convertirCalificacionOperacion(
+                            origen.getCalificacionOperacion()
+                    )
+            );
+        }
 
         if (origen.getTipoImpositivo()
                 != null) {
@@ -1050,6 +1055,31 @@ public class AeatRegistroAltaMapper {
             throw new IllegalStateException(
                     "CalificacionOperacion AEAT "
                             + "no válida: "
+                            + texto,
+                    e
+            );
+        }
+    }
+
+    private OperacionExentaType
+    convertirOperacionExenta(
+            String valor) {
+
+        String texto =
+                obligatorio(
+                        valor,
+                        "OperacionExenta"
+                );
+
+        try {
+            return OperacionExentaType
+                    .fromValue(
+                            texto
+                    );
+
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException(
+                    "OperacionExenta AEAT no valida: "
                             + texto,
                     e
             );

@@ -2,6 +2,7 @@ package es.jfgb.facturacion.producto;
 
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -262,9 +263,39 @@ public class ProductoService {
                 request.getTipoImpuesto()
         );
 
+        TratamientoFiscal tratamientoFiscal =
+                request.getTratamientoFiscal() == null
+                        ? TratamientoFiscal.S1
+                        : request.getTratamientoFiscal();
+
+        validarTratamientoFiscal(
+                tratamientoFiscal,
+                request.getPorcentajeImpuesto()
+        );
+
+        producto.setTratamientoFiscal(
+                tratamientoFiscal
+        );
+
         producto.setPorcentajeImpuesto(
                 request.getPorcentajeImpuesto()
         );
+    }
+
+    private void validarTratamientoFiscal(
+            TratamientoFiscal tratamientoFiscal,
+            java.math.BigDecimal porcentajeImpuesto) {
+
+        if (tratamientoFiscal.exigeCuotaCero()
+                && porcentajeImpuesto != null
+                && porcentajeImpuesto.signum() != 0) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Las operaciones exentas o no sujetas "
+                            + "deben tener porcentaje de impuesto 0"
+            );
+        }
     }
 
     private String normalizarCodigo(
@@ -291,6 +322,7 @@ public class ProductoService {
                 producto.getDescripcion(),
                 producto.getPrecio(),
                 producto.getTipoImpuesto(),
+                producto.getTratamientoFiscal(),
                 producto.getPorcentajeImpuesto(),
                 producto.isActivo(),
                 producto.getFechaCreacion(),

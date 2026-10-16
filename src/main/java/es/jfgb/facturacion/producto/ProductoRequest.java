@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.producto;
 
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -27,6 +28,8 @@ public class ProductoRequest {
 
     @NotNull
     private TipoImpuesto tipoImpuesto;
+
+    private TratamientoFiscal tratamientoFiscal;
 
     @NotNull
     @DecimalMin(value = "0.00")
@@ -80,6 +83,15 @@ public class ProductoRequest {
 
     public void setTipoImpuesto(TipoImpuesto tipoImpuesto) {
         this.tipoImpuesto = tipoImpuesto;
+    }
+
+    public TratamientoFiscal getTratamientoFiscal() {
+        return tratamientoFiscal;
+    }
+
+    public void setTratamientoFiscal(
+            TratamientoFiscal tratamientoFiscal) {
+        this.tratamientoFiscal = tratamientoFiscal;
     }
 
     public BigDecimal getPorcentajeImpuesto() {

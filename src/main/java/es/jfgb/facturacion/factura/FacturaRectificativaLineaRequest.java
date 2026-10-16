@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.factura;
 
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -31,6 +32,8 @@ public record FacturaRectificativaLineaRequest(
         @NotNull
         TipoImpuesto tipoImpuesto,
 
+        TratamientoFiscal tratamientoFiscal,
+
         @NotNull
         @DecimalMin(value = "0.00")
         @DecimalMax(value = "100.00")
@@ -40,4 +43,25 @@ public record FacturaRectificativaLineaRequest(
         @NotNull
         Integer signo
 ) {
+
+    public FacturaRectificativaLineaRequest(
+            Long productoId,
+            String descripcion,
+            BigDecimal cantidad,
+            BigDecimal precioUnitario,
+            TipoImpuesto tipoImpuesto,
+            BigDecimal porcentajeImpuesto,
+            Integer signo) {
+
+        this(
+                productoId,
+                descripcion,
+                cantidad,
+                precioUnitario,
+                tipoImpuesto,
+                TratamientoFiscal.S1,
+                porcentajeImpuesto,
+                signo
+        );
+    }
 }

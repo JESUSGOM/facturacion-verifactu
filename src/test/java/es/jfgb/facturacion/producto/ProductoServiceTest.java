@@ -3,6 +3,7 @@ package es.jfgb.facturacion.producto;
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -195,6 +196,102 @@ class ProductoServiceTest {
 
         assertFalse(
                 response.activo()
+        );
+    }
+
+    @Test
+    void crearOperacionExentaConservaTratamientoFiscal() {
+
+        Empresa empresa =
+                empresa(true);
+
+        ProductoRequest request =
+                request(
+                        "EX-01",
+                        "Servicio exento"
+                );
+
+        request.setTratamientoFiscal(
+                TratamientoFiscal.E1
+        );
+
+        request.setPorcentajeImpuesto(
+                BigDecimal.ZERO.setScale(2)
+        );
+
+        when(
+                empresaRepository.findById(1L)
+        ).thenReturn(
+                Optional.of(empresa)
+        );
+
+        when(
+                productoRepository.saveAndFlush(
+                        any(Producto.class)
+                )
+        ).thenAnswer(
+                invocation -> invocation.getArgument(0)
+        );
+
+        ProductoResponse response =
+                service.crear(
+                        1L,
+                        request
+                );
+
+        assertEquals(
+                TratamientoFiscal.E1,
+                response.tratamientoFiscal()
+        );
+
+        assertEquals(
+                0,
+                response.porcentajeImpuesto()
+                        .compareTo(BigDecimal.ZERO)
+        );
+    }
+
+    @Test
+    void crearOperacionExentaRechazaPorcentajeNoCero() {
+
+        Empresa empresa =
+                empresa(true);
+
+        ProductoRequest request =
+                request(
+                        "EX-02",
+                        "Servicio exento incorrecto"
+                );
+
+        request.setTratamientoFiscal(
+                TratamientoFiscal.E1
+        );
+
+        when(
+                empresaRepository.findById(1L)
+        ).thenReturn(
+                Optional.of(empresa)
+        );
+
+        ResponseStatusException ex =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> service.crear(
+                                1L,
+                                request
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                ex.getStatusCode()
+        );
+
+        verify(
+                productoRepository,
+                never()
+        ).saveAndFlush(
+                any()
         );
     }
 

@@ -4,6 +4,7 @@ import es.jfgb.facturacion.cliente.Cliente;
 import es.jfgb.facturacion.cliente.ClienteRepository;
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import es.jfgb.facturacion.producto.Producto;
 import es.jfgb.facturacion.producto.ProductoRepository;
 import es.jfgb.facturacion.serie.SerieFacturacion;
@@ -1003,6 +1004,11 @@ public class FacturaService {
             BigDecimal porcentaje =
                     lineaRequest.porcentajeImpuesto();
 
+            TratamientoFiscal tratamientoFiscal =
+                    normalizarTratamientoFiscal(
+                            lineaRequest.tratamientoFiscal()
+                    );
+
             if (cantidad == null
                     || cantidad.signum() <= 0) {
 
@@ -1033,6 +1039,11 @@ public class FacturaService {
                                 + "entre 0 y 100"
                 );
             }
+
+            validarTratamientoFiscal(
+                    tratamientoFiscal,
+                    porcentaje
+            );
 
             BigDecimal basePositiva =
                     cantidad
@@ -1119,6 +1130,10 @@ public class FacturaService {
 
             linea.setTipoImpuesto(
                     lineaRequest.tipoImpuesto()
+            );
+
+            linea.setTratamientoFiscal(
+                    tratamientoFiscal
             );
 
             linea.setPorcentajeImpuesto(
@@ -1962,6 +1977,16 @@ public class FacturaService {
             BigDecimal precioUnitario =
                     producto.getPrecio();
 
+            TratamientoFiscal tratamientoFiscal =
+                    normalizarTratamientoFiscal(
+                            producto.getTratamientoFiscal()
+                    );
+
+            validarTratamientoFiscal(
+                    tratamientoFiscal,
+                    producto.getPorcentajeImpuesto()
+            );
+
             BigDecimal base =
                     cantidad
                             .multiply(
@@ -2018,6 +2043,10 @@ public class FacturaService {
 
             linea.setTipoImpuesto(
                     producto.getTipoImpuesto()
+            );
+
+            linea.setTratamientoFiscal(
+                    tratamientoFiscal
             );
 
             linea.setPorcentajeImpuesto(
@@ -2263,6 +2292,16 @@ public class FacturaService {
             BigDecimal precioUnitario =
                     producto.getPrecio();
 
+            TratamientoFiscal tratamientoFiscal =
+                    normalizarTratamientoFiscal(
+                            producto.getTratamientoFiscal()
+                    );
+
+            validarTratamientoFiscal(
+                    tratamientoFiscal,
+                    producto.getPorcentajeImpuesto()
+            );
+
             BigDecimal base =
                     cantidad
                             .multiply(
@@ -2325,6 +2364,10 @@ public class FacturaService {
 
             linea.setTipoImpuesto(
                     producto.getTipoImpuesto()
+            );
+
+            linea.setTratamientoFiscal(
+                    tratamientoFiscal
             );
 
             linea.setPorcentajeImpuesto(
@@ -2714,6 +2757,30 @@ public class FacturaService {
                 original.getTotal()
         );
     }
+    private TratamientoFiscal normalizarTratamientoFiscal(
+            TratamientoFiscal tratamientoFiscal) {
+
+        return tratamientoFiscal == null
+                ? TratamientoFiscal.S1
+                : tratamientoFiscal;
+    }
+
+    private void validarTratamientoFiscal(
+            TratamientoFiscal tratamientoFiscal,
+            BigDecimal porcentajeImpuesto) {
+
+        if (tratamientoFiscal.exigeCuotaCero()
+                && porcentajeImpuesto != null
+                && porcentajeImpuesto.signum() != 0) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Las operaciones exentas o no sujetas "
+                            + "deben tener porcentaje de impuesto 0"
+            );
+        }
+    }
+
     private FacturaRectificadaResponse convertirFacturaRectificada(
             FacturaRectificada relacion) {
 
@@ -2754,6 +2821,7 @@ public class FacturaService {
                 linea.getPrecioUnitario(),
                 linea.getSigno(),
                 linea.getTipoImpuesto(),
+                linea.getTratamientoFiscal(),
                 linea.getPorcentajeImpuesto(),
                 linea.getBaseImponible(),
                 linea.getCuotaImpuesto(),

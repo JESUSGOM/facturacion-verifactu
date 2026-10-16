@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.producto;
 
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -14,6 +15,7 @@ public record ProductoResponse(
         String descripcion,
         BigDecimal precio,
         TipoImpuesto tipoImpuesto,
+        TratamientoFiscal tratamientoFiscal,
         BigDecimal porcentajeImpuesto,
         boolean activo,
         Instant fechaCreacion,
