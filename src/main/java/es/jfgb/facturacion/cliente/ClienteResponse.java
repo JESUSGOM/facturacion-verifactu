@@ -13,6 +13,8 @@ public record ClienteResponse(
         String municipio,
         String provincia,
         String codigoPais,
+        String tipoIdentificacionFiscal,
+        String idOtro,
         String telefono,
         String email,
         boolean activo,

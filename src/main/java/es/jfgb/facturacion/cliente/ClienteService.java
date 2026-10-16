@@ -31,8 +31,30 @@ public class ClienteService {
 
         Empresa empresa = obtenerEmpresa(empresaId);
 
+        String codigoPais =
+                normalizarCodigoPais(
+                        request.getCodigoPais()
+                );
+
         String nif =
                 normalizarNif(request.getNif());
+
+        String tipoIdentificacionFiscal =
+                normalizarTipoIdentificacionFiscal(
+                        request.getTipoIdentificacionFiscal()
+                );
+
+        String idOtro =
+                normalizarIdOtro(
+                        request.getIdOtro()
+                );
+
+        validarIdentificacionFiscal(
+                codigoPais,
+                nif,
+                tipoIdentificacionFiscal,
+                idOtro
+        );
 
         comprobarNifDisponible(
                 empresaId,
@@ -47,7 +69,10 @@ public class ClienteService {
         aplicarDatos(
                 cliente,
                 request,
-                nif
+                nif,
+                codigoPais,
+                tipoIdentificacionFiscal,
+                idOtro
         );
 
         cliente.setActivo(true);
@@ -75,8 +100,30 @@ public class ClienteService {
                                         "Cliente no encontrado"
                                 ));
 
+        String codigoPais =
+                normalizarCodigoPais(
+                        request.getCodigoPais()
+                );
+
         String nif =
                 normalizarNif(request.getNif());
+
+        String tipoIdentificacionFiscal =
+                normalizarTipoIdentificacionFiscal(
+                        request.getTipoIdentificacionFiscal()
+                );
+
+        String idOtro =
+                normalizarIdOtro(
+                        request.getIdOtro()
+                );
+
+        validarIdentificacionFiscal(
+                codigoPais,
+                nif,
+                tipoIdentificacionFiscal,
+                idOtro
+        );
 
         comprobarNifDisponible(
                 empresaId,
@@ -87,7 +134,10 @@ public class ClienteService {
         aplicarDatos(
                 cliente,
                 request,
-                nif
+                nif,
+                codigoPais,
+                tipoIdentificacionFiscal,
+                idOtro
         );
 
         return convertir(
@@ -222,7 +272,10 @@ public class ClienteService {
     private void aplicarDatos(
             Cliente cliente,
             ClienteRequest request,
-            String nif) {
+            String nif,
+            String codigoPais,
+            String tipoIdentificacionFiscal,
+            String idOtro) {
 
         cliente.setNif(nif);
 
@@ -250,15 +303,17 @@ public class ClienteService {
                 request.getProvincia()
         );
 
-        if (request.getCodigoPais() != null
-                && !request.getCodigoPais().isBlank()) {
+        cliente.setCodigoPais(
+                codigoPais
+        );
 
-            cliente.setCodigoPais(
-                    request.getCodigoPais()
-                            .trim()
-                            .toUpperCase()
-            );
-        }
+        cliente.setTipoIdentificacionFiscal(
+                tipoIdentificacionFiscal
+        );
+
+        cliente.setIdOtro(
+                idOtro
+        );
 
         cliente.setTelefono(
                 request.getTelefono()
@@ -267,6 +322,103 @@ public class ClienteService {
         cliente.setEmail(
                 request.getEmail()
         );
+    }
+
+    private String normalizarCodigoPais(
+            String codigoPais) {
+
+        if (codigoPais == null
+                || codigoPais.isBlank()) {
+
+            return "ES";
+        }
+
+        return codigoPais
+                .trim()
+                .toUpperCase();
+    }
+
+    private String normalizarTipoIdentificacionFiscal(
+            String tipoIdentificacionFiscal) {
+
+        if (tipoIdentificacionFiscal == null
+                || tipoIdentificacionFiscal.isBlank()) {
+
+            return null;
+        }
+
+        return tipoIdentificacionFiscal.trim();
+    }
+
+    private String normalizarIdOtro(
+            String idOtro) {
+
+        if (idOtro == null
+                || idOtro.isBlank()) {
+
+            return null;
+        }
+
+        return idOtro.trim();
+    }
+
+    private void validarIdentificacionFiscal(
+            String codigoPais,
+            String nif,
+            String tipoIdentificacionFiscal,
+            String idOtro) {
+
+        if ("ES".equals(codigoPais)) {
+
+            if (tipoIdentificacionFiscal != null
+                    || idOtro != null) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Un cliente español debe identificarse "
+                                + "mediante NIF"
+                );
+            }
+
+            return;
+        }
+
+        if (nif != null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Un cliente extranjero debe identificarse "
+                            + "mediante IDOtro, no mediante NIF"
+            );
+        }
+
+        if (tipoIdentificacionFiscal == null
+                || idOtro == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El cliente extranjero debe indicar "
+                            + "tipoIdentificacionFiscal e idOtro"
+            );
+        }
+
+        if (!List.of(
+                "02",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07"
+        ).contains(
+                tipoIdentificacionFiscal
+        )) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tipo de identificacion fiscal AEAT no valido: "
+                            + tipoIdentificacionFiscal
+            );
+        }
     }
 
     private String normalizarNif(
@@ -295,6 +447,8 @@ public class ClienteService {
                 cliente.getMunicipio(),
                 cliente.getProvincia(),
                 cliente.getCodigoPais(),
+                cliente.getTipoIdentificacionFiscal(),
+                cliente.getIdOtro(),
                 cliente.getTelefono(),
                 cliente.getEmail(),
                 cliente.isActivo(),

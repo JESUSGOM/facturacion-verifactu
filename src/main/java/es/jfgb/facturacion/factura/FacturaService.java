@@ -1928,6 +1928,14 @@ public class FacturaService {
                 null
         );
 
+        factura.setClienteTipoIdentificacionFiscal(
+                null
+        );
+
+        factura.setClienteIdOtro(
+                null
+        );
+
         BigDecimal baseTotal =
                 BigDecimal.ZERO;
 
@@ -2552,6 +2560,14 @@ public class FacturaService {
         factura.setClienteCodigoPais(
                 cliente.getCodigoPais()
         );
+
+        factura.setClienteTipoIdentificacionFiscal(
+                cliente.getTipoIdentificacionFiscal()
+        );
+
+        factura.setClienteIdOtro(
+                cliente.getIdOtro()
+        );
     }
 
     private void copiarDatosClienteDesdeFactura(
@@ -2584,6 +2600,14 @@ public class FacturaService {
 
         destino.setClienteCodigoPais(
                 origen.getClienteCodigoPais()
+        );
+
+        destino.setClienteTipoIdentificacionFiscal(
+                origen.getClienteTipoIdentificacionFiscal()
+        );
+
+        destino.setClienteIdOtro(
+                origen.getClienteIdOtro()
         );
     }
     private FacturaResponse convertir(
@@ -2645,6 +2669,8 @@ public class FacturaService {
                 factura.getClienteMunicipio(),
                 factura.getClienteProvincia(),
                 factura.getClienteCodigoPais(),
+                factura.getClienteTipoIdentificacionFiscal(),
+                factura.getClienteIdOtro(),
 
                 factura.getFechaCreacion(),
                 factura.getFechaModificacion(),

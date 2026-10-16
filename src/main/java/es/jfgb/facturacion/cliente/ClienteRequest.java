@@ -31,6 +31,12 @@ public class ClienteRequest {
     @Size(min = 2, max = 2)
     private String codigoPais = "ES";
 
+    @Size(max = 2)
+    private String tipoIdentificacionFiscal;
+
+    @Size(max = 20)
+    private String idOtro;
+
     @Size(max = 30)
     private String telefono;
 
@@ -100,6 +106,24 @@ public class ClienteRequest {
 
     public void setCodigoPais(String codigoPais) {
         this.codigoPais = codigoPais;
+    }
+
+    public String getTipoIdentificacionFiscal() {
+        return tipoIdentificacionFiscal;
+    }
+
+    public void setTipoIdentificacionFiscal(
+            String tipoIdentificacionFiscal) {
+        this.tipoIdentificacionFiscal =
+                tipoIdentificacionFiscal;
+    }
+
+    public String getIdOtro() {
+        return idOtro;
+    }
+
+    public void setIdOtro(String idOtro) {
+        this.idOtro = idOtro;
     }
 
     public String getTelefono() {

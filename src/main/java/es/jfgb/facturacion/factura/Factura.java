@@ -116,6 +116,12 @@ public class Factura {
     @Column(name = "cliente_codigo_pais", length = 2)
     private String clienteCodigoPais;
 
+    @Column(name = "cliente_tipo_identificacion_fiscal", length = 2)
+    private String clienteTipoIdentificacionFiscal;
+
+    @Column(name = "cliente_id_otro", length = 20)
+    private String clienteIdOtro;
+
     /*
      * Snapshot historico del emisor.
      *
@@ -428,6 +434,25 @@ public class Factura {
 
     public void setClienteCodigoPais(String clienteCodigoPais) {
         this.clienteCodigoPais = clienteCodigoPais;
+    }
+
+    public String getClienteTipoIdentificacionFiscal() {
+        return clienteTipoIdentificacionFiscal;
+    }
+
+    public void setClienteTipoIdentificacionFiscal(
+            String clienteTipoIdentificacionFiscal) {
+        this.clienteTipoIdentificacionFiscal =
+                clienteTipoIdentificacionFiscal;
+    }
+
+    public String getClienteIdOtro() {
+        return clienteIdOtro;
+    }
+
+    public void setClienteIdOtro(
+            String clienteIdOtro) {
+        this.clienteIdOtro = clienteIdOtro;
     }
 
     public String getEmpresaNif() {

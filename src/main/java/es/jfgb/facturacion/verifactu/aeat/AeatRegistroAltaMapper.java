@@ -3,12 +3,14 @@ package es.jfgb.facturacion.verifactu.aeat;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.CalificacionOperacionType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.ClaveTipoFacturaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.ClaveTipoRectificativaType;
+import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.CountryType2;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.DesgloseRectificacionType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.DesgloseType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.DetalleType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.EncadenamientoFacturaAnteriorType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.IDFacturaARType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.IDFacturaExpedidaType;
+import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.IDOtroType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.PersonaFisicaJuridicaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.PrimerRegistroCadenaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.RegistroFacturacionAltaType;
@@ -146,8 +148,8 @@ public class AeatRegistroAltaMapper {
          * DESTINATARIO
          * =====================================================
          *
-         * Primera versión de Gombeth Factura:
-         * destinatario español identificado mediante NIF.
+         * España se identifica mediante NIF.
+         * Los destinatarios extranjeros utilizan IDOtro.
          * =====================================================
          */
 
@@ -606,22 +608,6 @@ public class AeatRegistroAltaMapper {
                         "CodigoPais destinatario"
                 );
 
-        /*
-         * Esta primera implementación únicamente
-         * genera destinatarios españoles mediante NIF.
-         *
-         * El soporte de IDOtro se incorporará
-         * posteriormente de forma explícita.
-         */
-        if (!"ES".equalsIgnoreCase(pais)) {
-
-            throw new IllegalStateException(
-                    "El mapper AEAT actual solamente admite "
-                            + "destinatarios españoles. País: "
-                            + pais
-            );
-        }
-
         PersonaFisicaJuridicaType destinatario =
                 new PersonaFisicaJuridicaType();
 
@@ -632,12 +618,44 @@ public class AeatRegistroAltaMapper {
                 )
         );
 
-        destinatario.setNIF(
-                obligatorio(
-                        registro.getDestinatarioNif(),
-                        "NIF destinatario"
-                )
-        );
+        if ("ES".equalsIgnoreCase(pais)) {
+
+            destinatario.setNIF(
+                    obligatorio(
+                            registro.getDestinatarioNif(),
+                            "NIF destinatario"
+                    )
+            );
+
+        } else {
+
+            IDOtroType idOtro =
+                    new IDOtroType();
+
+            idOtro.setCodigoPais(
+                    convertirCodigoPaisIDOtro(
+                            pais
+                    )
+            );
+
+            idOtro.setIDType(
+                    convertirTipoIdentificacionFiscal(
+                            registro
+                                    .getDestinatarioTipoIdentificacion()
+                    )
+            );
+
+            idOtro.setID(
+                    obligatorio(
+                            registro.getDestinatarioIdOtro(),
+                            "IDOtro destinatario"
+                    )
+            );
+
+            destinatario.setIDOtro(
+                    idOtro
+            );
+        }
 
         RegistroFacturacionAltaType.Destinatarios
                 destinatarios =
@@ -1036,6 +1054,54 @@ public class AeatRegistroAltaMapper {
                     e
             );
         }
+    }
+
+    private CountryType2 convertirCodigoPaisIDOtro(
+            String valor) {
+
+        String texto =
+                obligatorio(
+                        valor,
+                        "CodigoPais destinatario"
+                ).toUpperCase();
+
+        try {
+
+            return CountryType2
+                    .fromValue(
+                            texto
+                    );
+
+        } catch (IllegalArgumentException e) {
+
+            throw new IllegalStateException(
+                    "CodigoPais destinatario AEAT no valido: "
+                            + texto,
+                    e
+            );
+        }
+    }
+
+    private String convertirTipoIdentificacionFiscal(
+            String valor) {
+
+        String texto =
+                obligatorio(
+                        valor,
+                        "IDType destinatario"
+                );
+
+        return switch (texto) {
+
+            case "02", "03", "04", "05", "06", "07" ->
+                    texto;
+
+            default ->
+                    throw new IllegalStateException(
+                            "IDType destinatario AEAT no valido: "
+                                    + texto
+                    );
+        };
     }
 
     private SiNoType convertirSiNo(

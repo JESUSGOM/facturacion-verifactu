@@ -36,6 +36,8 @@ public record FacturaResponse(
         String clienteMunicipio,
         String clienteProvincia,
         String clienteCodigoPais,
+        String clienteTipoIdentificacionFiscal,
+        String clienteIdOtro,
 
         Instant fechaCreacion,
         Instant fechaModificacion,
@@ -50,6 +52,100 @@ public record FacturaResponse(
 
         List<FacturaLineaResponse> lineas
 ) {
+
+    /**
+     * Constructor de compatibilidad anterior al soporte IDOtro.
+     */
+    public FacturaResponse(
+
+            Long id,
+            Long empresaId,
+            Long clienteId,
+            Long serieId,
+            String serieCodigo,
+
+            EstadoFactura estado,
+            Long numero,
+            LocalDate fechaExpedicion,
+
+            TipoFactura tipoFactura,
+            TipoRectificativa tipoRectificativa,
+            String motivoRectificacion,
+            BigDecimal baseRectificada,
+            BigDecimal cuotaRectificada,
+
+            String observaciones,
+
+            BigDecimal baseImponible,
+            BigDecimal cuotaImpuesto,
+            BigDecimal total,
+
+            String clienteNif,
+            String clienteNombre,
+            String clienteDireccion,
+            String clienteCodigoPostal,
+            String clienteMunicipio,
+            String clienteProvincia,
+            String clienteCodigoPais,
+
+            Instant fechaCreacion,
+            Instant fechaModificacion,
+            Instant fechaEmision,
+
+            Instant fechaAnulacion,
+            String motivoAnulacion,
+
+            List<FacturaRectificadaResponse> facturasRectificadas,
+
+            List<FacturaSustituidaResponse> facturasSustituidas,
+
+            List<FacturaLineaResponse> lineas) {
+
+        this(
+                id,
+                empresaId,
+                clienteId,
+                serieId,
+                serieCodigo,
+
+                estado,
+                numero,
+                fechaExpedicion,
+
+                tipoFactura,
+                tipoRectificativa,
+                motivoRectificacion,
+                baseRectificada,
+                cuotaRectificada,
+
+                observaciones,
+
+                baseImponible,
+                cuotaImpuesto,
+                total,
+
+                clienteNif,
+                clienteNombre,
+                clienteDireccion,
+                clienteCodigoPostal,
+                clienteMunicipio,
+                clienteProvincia,
+                clienteCodigoPais,
+                null,
+                null,
+
+                fechaCreacion,
+                fechaModificacion,
+                fechaEmision,
+
+                fechaAnulacion,
+                motivoAnulacion,
+
+                facturasRectificadas,
+                facturasSustituidas,
+                lineas
+        );
+    }
 
     /**
      * Constructor de compatibilidad anterior a F3.
@@ -130,6 +226,8 @@ public record FacturaResponse(
                 clienteMunicipio,
                 clienteProvincia,
                 clienteCodigoPais,
+                null,
+                null,
 
                 fechaCreacion,
                 fechaModificacion,
@@ -217,6 +315,8 @@ public record FacturaResponse(
                 clienteMunicipio,
                 clienteProvincia,
                 clienteCodigoPais,
+                null,
+                null,
 
                 fechaCreacion,
                 fechaModificacion,

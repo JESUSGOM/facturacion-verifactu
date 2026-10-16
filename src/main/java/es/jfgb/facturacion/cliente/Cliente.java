@@ -49,6 +49,12 @@ public class Cliente {
     @Column(name = "codigo_pais", nullable = false, length = 2)
     private String codigoPais = "ES";
 
+    @Column(name = "tipo_identificacion_fiscal", length = 2)
+    private String tipoIdentificacionFiscal;
+
+    @Column(name = "id_otro", length = 20)
+    private String idOtro;
+
     @Column(length = 30)
     private String telefono;
 
@@ -151,6 +157,24 @@ public class Cliente {
 
     public void setCodigoPais(String codigoPais) {
         this.codigoPais = codigoPais;
+    }
+
+    public String getTipoIdentificacionFiscal() {
+        return tipoIdentificacionFiscal;
+    }
+
+    public void setTipoIdentificacionFiscal(
+            String tipoIdentificacionFiscal) {
+        this.tipoIdentificacionFiscal =
+                tipoIdentificacionFiscal;
+    }
+
+    public String getIdOtro() {
+        return idOtro;
+    }
+
+    public void setIdOtro(String idOtro) {
+        this.idOtro = idOtro;
     }
 
     public String getTelefono() {

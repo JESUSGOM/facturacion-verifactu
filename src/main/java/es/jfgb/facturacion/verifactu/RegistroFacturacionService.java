@@ -117,6 +117,8 @@ public class RegistroFacturacionService {
         String destinatarioNombre = null;
         String destinatarioPais = null;
         String destinatarioNif = null;
+        String destinatarioTipoIdentificacion = null;
+        String destinatarioIdOtro = null;
 
         if (factura.getTipoFactura() != TipoFactura.F2
                 && factura.getTipoFactura() != TipoFactura.R5) {
@@ -135,28 +137,37 @@ public class RegistroFacturacionService {
                             2
                     ).toUpperCase();
 
-            /*
-             * Primera versión:
-             * destinatario identificado mediante
-             * NIF español.
-             */
-            if (!"ES".equals(destinatarioPais)) {
+            if ("ES".equals(destinatarioPais)) {
 
-                throw error(
-                        "La integración VERI*FACTU actual "
-                                + "todavía no admite "
-                                + "destinatarios extranjeros. "
-                                + "País recibido: "
-                                + destinatarioPais
+                destinatarioNif =
+                        obligatorio(
+                                factura.getClienteNif(),
+                                "NIF del destinatario",
+                                20
+                        );
+
+            } else {
+
+                destinatarioTipoIdentificacion =
+                        obligatorio(
+                                factura
+                                        .getClienteTipoIdentificacionFiscal(),
+                                "Tipo de identificacion fiscal "
+                                        + "del destinatario extranjero",
+                                2
+                        );
+
+                validarTipoIdentificacionFiscalExtranjera(
+                        destinatarioTipoIdentificacion
                 );
-            }
 
-            destinatarioNif =
-                    obligatorio(
-                            factura.getClienteNif(),
-                            "NIF del destinatario",
-                            20
-                    );
+                destinatarioIdOtro =
+                        obligatorio(
+                                factura.getClienteIdOtro(),
+                                "IDOtro del destinatario extranjero",
+                                20
+                        );
+            }
         }
 
         String descripcionOperacion =
@@ -601,15 +612,12 @@ public class RegistroFacturacionService {
                 destinatarioPais
         );
 
-        /*
-         * Para NIF español no se utiliza IDOtro.
-         */
         registro.setDestinatarioTipoIdentificacion(
-                null
+                destinatarioTipoIdentificacion
         );
 
         registro.setDestinatarioIdOtro(
-                null
+                destinatarioIdOtro
         );
 
         registro.setTipoHuella(
@@ -1084,6 +1092,28 @@ public class RegistroFacturacionService {
 
             throw error(
                     "La factura no contiene líneas"
+            );
+        }
+    }
+
+    private void validarTipoIdentificacionFiscalExtranjera(
+            String tipoIdentificacionFiscal) {
+
+        if (!List.of(
+                "02",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07"
+        ).contains(
+                tipoIdentificacionFiscal
+        )) {
+
+            throw error(
+                    "Tipo de identificacion fiscal AEAT "
+                            + "no valido para destinatario extranjero: "
+                            + tipoIdentificacionFiscal
             );
         }
     }
