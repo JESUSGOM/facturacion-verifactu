@@ -16,12 +16,8 @@ import java.util.List;
  * Ejecuta el flujo AEAT correspondiente a un
  * RegistroAnulacion.
  *
- * IMPORTANTE:
- *
- * Esta clase no es un bean de Spring.
- * Mientras no se conecte expresamente desde
- * AeatPreproduccionConfiguration, el envio real
- * de anulaciones permanece bloqueado.
+ * El perfil aeat-pre lo construye explicitamente
+ * desde AeatPreproduccionConfiguration.
  */
 public class AeatEnvioAnulacionExecutor {
 
@@ -39,6 +35,9 @@ public class AeatEnvioAnulacionExecutor {
 
     private final AeatResultadoEnvioMapper
             resultadoEnvioMapper;
+
+    private AeatXmlSchemaValidator
+            xmlSchemaValidator;
 
     public AeatEnvioAnulacionExecutor(
             AeatSolicitudAnulacionXmlBuilder solicitudAnulacionXmlBuilder,
@@ -95,6 +94,41 @@ public class AeatEnvioAnulacionExecutor {
 
         this.resultadoEnvioMapper =
                 resultadoEnvioMapper;
+
+        this.xmlSchemaValidator =
+                null;
+    }
+
+    /**
+     * Constructor utilizado por aeat-pre.
+     *
+     * Exige que el XML de ANULACION supere la validacion
+     * XSD local antes de alcanzar el gateway SOAP.
+     */
+    public AeatEnvioAnulacionExecutor(
+            AeatSolicitudAnulacionXmlBuilder solicitudAnulacionXmlBuilder,
+            AeatSoapGateway soapGateway,
+            AeatRespuestaAltaXmlBuilder respuestaXmlBuilder,
+            AeatRespuestaAltaValidator respuestaValidator,
+            AeatResultadoEnvioMapper resultadoEnvioMapper,
+            AeatXmlSchemaValidator xmlSchemaValidator) {
+
+        this(
+                solicitudAnulacionXmlBuilder,
+                soapGateway,
+                respuestaXmlBuilder,
+                respuestaValidator,
+                resultadoEnvioMapper
+        );
+
+        if (xmlSchemaValidator == null) {
+            throw new IllegalArgumentException(
+                    "AeatXmlSchemaValidator no puede ser nulo"
+            );
+        }
+
+        this.xmlSchemaValidator =
+                xmlSchemaValidator;
     }
 
     public ResultadoEnvioVerifactu enviar(
@@ -158,6 +192,12 @@ public class AeatEnvioAnulacionExecutor {
             throw new IllegalStateException(
                     "Una peticion de anulacion no puede "
                             + "contener RegistroAlta"
+            );
+        }
+
+        if (xmlSchemaValidator != null) {
+            xmlSchemaValidator.validar(
+                    peticionXml
             );
         }
 

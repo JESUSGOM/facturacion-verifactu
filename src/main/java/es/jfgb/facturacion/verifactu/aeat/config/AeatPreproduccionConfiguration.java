@@ -2,10 +2,12 @@ package es.jfgb.facturacion.verifactu.aeat.config;
 
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.sistemafacturacion.SfPortTypeVerifactu;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.sistemafacturacion.SfVerifactu;
+import es.jfgb.facturacion.verifactu.aeat.AeatEnvioAnulacionExecutor;
 import es.jfgb.facturacion.verifactu.aeat.AeatRespuestaAltaValidator;
 import es.jfgb.facturacion.verifactu.aeat.AeatRespuestaAltaXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatResultadoEnvioMapper;
 import es.jfgb.facturacion.verifactu.aeat.AeatSolicitudAltaXmlBuilder;
+import es.jfgb.facturacion.verifactu.aeat.AeatSolicitudAnulacionXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatVerifactuProvider;
 import es.jfgb.facturacion.verifactu.aeat.AeatXmlSchemaValidator;
 import es.jfgb.facturacion.verifactu.aeat.security.AeatSoapTlsConfigurer;
@@ -79,13 +81,33 @@ public class AeatPreproduccionConfiguration {
     }
 
     @Bean
+    public AeatEnvioAnulacionExecutor aeatEnvioAnulacionExecutor(
+            AeatSolicitudAnulacionXmlBuilder solicitudAnulacionXmlBuilder,
+            AeatSoapGateway aeatSoapGateway,
+            AeatRespuestaAltaXmlBuilder respuestaAltaXmlBuilder,
+            AeatRespuestaAltaValidator respuestaAltaValidator,
+            AeatResultadoEnvioMapper resultadoEnvioMapper,
+            AeatXmlSchemaValidator xmlSchemaValidator) {
+
+        return new AeatEnvioAnulacionExecutor(
+                solicitudAnulacionXmlBuilder,
+                aeatSoapGateway,
+                respuestaAltaXmlBuilder,
+                respuestaAltaValidator,
+                resultadoEnvioMapper,
+                xmlSchemaValidator
+        );
+    }
+
+    @Bean
     public VerifactuProvider aeatVerifactuProvider(
             AeatSolicitudAltaXmlBuilder solicitudAltaXmlBuilder,
             AeatSoapGateway aeatSoapGateway,
             AeatRespuestaAltaXmlBuilder respuestaAltaXmlBuilder,
             AeatRespuestaAltaValidator respuestaAltaValidator,
             AeatResultadoEnvioMapper resultadoEnvioMapper,
-            AeatXmlSchemaValidator xmlSchemaValidator) {
+            AeatXmlSchemaValidator xmlSchemaValidator,
+            AeatEnvioAnulacionExecutor envioAnulacionExecutor) {
 
         return new AeatVerifactuProvider(
                 solicitudAltaXmlBuilder,
@@ -93,7 +115,8 @@ public class AeatPreproduccionConfiguration {
                 respuestaAltaXmlBuilder,
                 respuestaAltaValidator,
                 resultadoEnvioMapper,
-                xmlSchemaValidator
+                xmlSchemaValidator,
+                envioAnulacionExecutor
         );
     }
 }

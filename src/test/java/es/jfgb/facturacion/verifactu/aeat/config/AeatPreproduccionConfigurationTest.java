@@ -1,10 +1,13 @@
 package es.jfgb.facturacion.verifactu.aeat.config;
 
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.sistemafacturacion.SfPortTypeVerifactu;
+import es.jfgb.facturacion.verifactu.RegistroFacturacion;
+import es.jfgb.facturacion.verifactu.aeat.AeatEnvioAnulacionExecutor;
 import es.jfgb.facturacion.verifactu.aeat.AeatRespuestaAltaValidator;
 import es.jfgb.facturacion.verifactu.aeat.AeatRespuestaAltaXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatResultadoEnvioMapper;
 import es.jfgb.facturacion.verifactu.aeat.AeatSolicitudAltaXmlBuilder;
+import es.jfgb.facturacion.verifactu.aeat.AeatSolicitudAnulacionXmlBuilder;
 import es.jfgb.facturacion.verifactu.aeat.AeatVerifactuProvider;
 import es.jfgb.facturacion.verifactu.aeat.AeatXmlSchemaValidator;
 import es.jfgb.facturacion.verifactu.aeat.security.AeatSoapTlsConfigurer;
@@ -117,6 +120,56 @@ class AeatPreproduccionConfigurationTest {
     }
 
     @Test
+    void creaExecutorDeAnulacionAeatDePruebas() {
+
+        AeatSolicitudAnulacionXmlBuilder solicitudAnulacionXmlBuilder =
+                mock(
+                        AeatSolicitudAnulacionXmlBuilder.class
+                );
+
+        AeatSoapGateway soapGateway =
+                mock(
+                        AeatSoapGateway.class
+                );
+
+        AeatRespuestaAltaXmlBuilder respuestaAltaXmlBuilder =
+                mock(
+                        AeatRespuestaAltaXmlBuilder.class
+                );
+
+        AeatRespuestaAltaValidator respuestaAltaValidator =
+                mock(
+                        AeatRespuestaAltaValidator.class
+                );
+
+        AeatResultadoEnvioMapper resultadoEnvioMapper =
+                mock(
+                        AeatResultadoEnvioMapper.class
+                );
+
+        AeatXmlSchemaValidator xmlSchemaValidator =
+                mock(
+                        AeatXmlSchemaValidator.class
+                );
+
+        AeatEnvioAnulacionExecutor executor =
+                configuration
+                        .aeatEnvioAnulacionExecutor(
+                                solicitudAnulacionXmlBuilder,
+                                soapGateway,
+                                respuestaAltaXmlBuilder,
+                                respuestaAltaValidator,
+                                resultadoEnvioMapper,
+                                xmlSchemaValidator
+                        );
+
+        assertInstanceOf(
+                AeatEnvioAnulacionExecutor.class,
+                executor
+        );
+    }
+
+    @Test
     void creaElProveedorAeatDePruebas() {
 
         AeatSolicitudAltaXmlBuilder solicitudAltaXmlBuilder =
@@ -149,6 +202,11 @@ class AeatPreproduccionConfigurationTest {
                         AeatXmlSchemaValidator.class
                 );
 
+        AeatEnvioAnulacionExecutor envioAnulacionExecutor =
+                mock(
+                        AeatEnvioAnulacionExecutor.class
+                );
+
         VerifactuProvider provider =
                 configuration
                         .aeatVerifactuProvider(
@@ -157,7 +215,8 @@ class AeatPreproduccionConfigurationTest {
                                 respuestaAltaXmlBuilder,
                                 respuestaAltaValidator,
                                 resultadoEnvioMapper,
-                                xmlSchemaValidator
+                                xmlSchemaValidator,
+                                envioAnulacionExecutor
                         );
 
         assertInstanceOf(
@@ -168,6 +227,21 @@ class AeatPreproduccionConfigurationTest {
         assertEquals(
                 "AEAT-VERIFACTU-PRUEBAS",
                 provider.getNombre()
+        );
+
+        RegistroFacturacion registro =
+                mock(
+                        RegistroFacturacion.class
+                );
+
+        provider.enviarAnulacion(
+                registro
+        );
+
+        verify(
+                envioAnulacionExecutor
+        ).enviar(
+                registro
         );
     }
 

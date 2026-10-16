@@ -35,11 +35,10 @@ public class AeatVerifactuProvider
             xmlSchemaValidator;
 
     /*
-     * Permanece null cuando se utiliza el constructor
-     * historico de cinco argumentos.
+     * Permanece null en los constructores de compatibilidad
+     * que no reciben un ejecutor de ANULACION.
      *
-     * De esta forma el contexto aeat-pre actual NO puede
-     * enviar anulaciones todavia.
+     * El perfil aeat-pre utiliza el constructor completo.
      */
     private AeatEnvioAnulacionExecutor
             envioAnulacionExecutor;
@@ -100,18 +99,19 @@ public class AeatVerifactuProvider
                 null;
 
         /*
-         * Bloqueo deliberado de ANULACION para el
-         * constructor que usa actualmente Spring.
+         * Los constructores de compatibilidad no habilitan
+         * por sí solos el flujo de ANULACION.
          */
         this.envioAnulacionExecutor =
                 null;
     }
 
     /**
-     * Constructor utilizado por Spring en aeat-pre.
+     * Constructor de compatibilidad para ALTA con
+     * validacion XSD local.
      *
-     * Exige validacion XSD local antes de permitir
-     * que una peticion ALTA alcance el gateway SOAP.
+     * El perfil aeat-pre utiliza el constructor completo
+     * que habilita tambien ANULACION.
      */
     public AeatVerifactuProvider(
             AeatSolicitudAltaXmlBuilder solicitudAltaXmlBuilder,
@@ -158,6 +158,41 @@ public class AeatVerifactuProvider
                 respuestaAltaXmlBuilder,
                 respuestaAltaValidator,
                 resultadoEnvioMapper
+        );
+
+        if (envioAnulacionExecutor == null) {
+            throw new IllegalArgumentException(
+                    "AeatEnvioAnulacionExecutor "
+                            + "no puede ser nulo"
+            );
+        }
+
+        this.envioAnulacionExecutor =
+                envioAnulacionExecutor;
+    }
+
+    /**
+     * Constructor completo utilizado por Spring en aeat-pre.
+     *
+     * ALTA valida el XML localmente mediante xmlSchemaValidator.
+     * ANULACION delega en un executor igualmente protegido.
+     */
+    public AeatVerifactuProvider(
+            AeatSolicitudAltaXmlBuilder solicitudAltaXmlBuilder,
+            AeatSoapGateway soapGateway,
+            AeatRespuestaAltaXmlBuilder respuestaAltaXmlBuilder,
+            AeatRespuestaAltaValidator respuestaAltaValidator,
+            AeatResultadoEnvioMapper resultadoEnvioMapper,
+            AeatXmlSchemaValidator xmlSchemaValidator,
+            AeatEnvioAnulacionExecutor envioAnulacionExecutor) {
+
+        this(
+                solicitudAltaXmlBuilder,
+                soapGateway,
+                respuestaAltaXmlBuilder,
+                respuestaAltaValidator,
+                resultadoEnvioMapper,
+                xmlSchemaValidator
         );
 
         if (envioAnulacionExecutor == null) {
@@ -362,10 +397,9 @@ public class AeatVerifactuProvider
             RegistroFacturacion registro) {
 
         /*
-         * Mientras AeatPreproduccionConfiguration siga
-         * utilizando el constructor historico, este campo
-         * sera null y la operacion queda bloqueada ANTES
-         * de cualquier llamada SOAP.
+         * Los constructores de compatibilidad mantienen
+         * este bloqueo. El perfil aeat-pre inyecta
+         * explicitamente el executor de ANULACION.
          */
         if (envioAnulacionExecutor == null) {
 
