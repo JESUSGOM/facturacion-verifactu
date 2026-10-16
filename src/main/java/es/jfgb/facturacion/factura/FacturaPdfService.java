@@ -1,5 +1,6 @@
 package es.jfgb.facturacion.factura;
 
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
@@ -1067,20 +1068,9 @@ public class FacturaPdfService {
             );
 
             String impuesto =
-                    linea.tipoImpuesto() == null
-                            ? "-"
-                            : linea.tipoImpuesto()
-                            .name();
-
-            if (linea.porcentajeImpuesto()
-                    != null) {
-
-                impuesto += " "
-                        + numero(
-                        linea.porcentajeImpuesto()
-                )
-                        + "%";
-            }
+                    descripcionImpuestoLinea(
+                            linea
+                    );
 
             agregarCelda(
                     tabla,
@@ -1115,6 +1105,70 @@ public class FacturaPdfService {
         documento.add(
                 tabla
         );
+    }
+
+    private String descripcionImpuestoLinea(
+            FacturaLineaResponse linea) {
+
+        StringBuilder descripcion =
+                new StringBuilder();
+
+        if (linea.tipoImpuesto() == null) {
+
+            descripcion.append("-");
+
+        } else {
+
+            descripcion.append(
+                    linea.tipoImpuesto().name()
+            );
+        }
+
+        if (linea.porcentajeImpuesto() != null) {
+
+            descripcion
+                    .append(" ")
+                    .append(
+                            numero(
+                                    linea.porcentajeImpuesto()
+                            )
+                    )
+                    .append("%");
+        }
+
+        TratamientoFiscal tratamiento =
+                linea.tratamientoFiscal() == null
+                        ? TratamientoFiscal.S1
+                        : linea.tratamientoFiscal();
+
+        if (tratamiento == TratamientoFiscal.S1) {
+            return descripcion.toString();
+        }
+
+        if (tratamiento.esExenta()) {
+
+            return descripcion
+                    + " - Exenta "
+                    + tratamiento.name();
+        }
+
+        if (tratamiento.esNoSujeta()) {
+
+            return descripcion
+                    + " - No sujeta "
+                    + tratamiento.name();
+        }
+
+        if (tratamiento.esInversionSujetoPasivo()) {
+
+            return descripcion
+                    + " - Inversion sujeto pasivo "
+                    + tratamiento.name();
+        }
+
+        return descripcion
+                + " - "
+                + tratamiento.name();
     }
 
     private void agregarTotales(
