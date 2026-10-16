@@ -292,8 +292,9 @@ public class ProductoService {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Las operaciones exentas o no sujetas "
-                            + "deben tener porcentaje de impuesto 0"
+                    "Las operaciones con inversion del sujeto pasivo, "
+                            + "exentas o no sujetas deben tener "
+                            + "porcentaje de impuesto 0"
             );
         }
     }

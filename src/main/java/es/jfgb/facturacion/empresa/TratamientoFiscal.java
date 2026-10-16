@@ -5,6 +5,7 @@ package es.jfgb.facturacion.empresa;
  */
 public enum TratamientoFiscal {
     S1,
+    S2,
     N1,
     N2,
     E1,
@@ -18,6 +19,10 @@ public enum TratamientoFiscal {
 
     public boolean esExenta() {
         return name().startsWith("E");
+    }
+
+    public boolean esInversionSujetoPasivo() {
+        return this == S2;
     }
 
     public boolean esNoSujeta() {

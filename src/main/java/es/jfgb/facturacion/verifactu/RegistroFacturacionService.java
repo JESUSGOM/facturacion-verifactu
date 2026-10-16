@@ -1196,6 +1196,11 @@ public class RegistroFacturacionService {
                             ? TratamientoFiscal.S1
                             : linea.getTratamientoFiscal();
 
+            validarTratamientoPermitidoPorTipoFactura(
+                    tratamientoFiscal,
+                    factura.getTipoFactura()
+            );
+
             BigDecimal porcentaje =
                     normalizarTipoImpositivo(
                             linea.getPorcentajeImpuesto()
@@ -1205,7 +1210,7 @@ public class RegistroFacturacionService {
                     && porcentaje.signum() != 0) {
 
                 throw error(
-                        "Una operacion exenta o no sujeta "
+                        "Una operacion S2, exenta o no sujeta "
                                 + "debe tener porcentaje de impuesto 0"
                 );
             }
@@ -1222,6 +1227,7 @@ public class RegistroFacturacionService {
 
             BigDecimal tipoImpositivo =
                     tratamientoFiscal == TratamientoFiscal.S1
+                            || tratamientoFiscal == TratamientoFiscal.S2
                             ? porcentaje
                             : null;
 
@@ -1239,7 +1245,7 @@ public class RegistroFacturacionService {
                     && cuota.signum() != 0) {
 
                 throw error(
-                        "Una operacion exenta o no sujeta "
+                        "Una operacion S2, exenta o no sujeta "
                                 + "no puede tener cuota repercutida"
                 );
             }
@@ -1334,10 +1340,16 @@ public class RegistroFacturacionService {
                     null
             );
 
-            desglose.setCuotaRepercutida(
+            boolean informaCuota =
                     "S1".equals(
                             clave.calificacionOperacion()
                     )
+                            || "S2".equals(
+                            clave.calificacionOperacion()
+                    );
+
+            desglose.setCuotaRepercutida(
+                    informaCuota
                             ? totales.getCuota()
                             : null
             );
@@ -1410,6 +1422,30 @@ public class RegistroFacturacionService {
                             + "la cuota de la factura ("
                             + cuotaFactura
                             + ")"
+            );
+        }
+    }
+
+    private void validarTratamientoPermitidoPorTipoFactura(
+            TratamientoFiscal tratamientoFiscal,
+            TipoFactura tipoFactura) {
+
+        if (!tratamientoFiscal.esInversionSujetoPasivo()) {
+            return;
+        }
+
+        boolean permitido =
+                tipoFactura == TipoFactura.F1
+                        || tipoFactura == TipoFactura.F3
+                        || tipoFactura == TipoFactura.R1
+                        || tipoFactura == TipoFactura.R2
+                        || tipoFactura == TipoFactura.R3
+                        || tipoFactura == TipoFactura.R4;
+
+        if (!permitido) {
+            throw error(
+                    "La inversion del sujeto pasivo S2 solo se permite "
+                            + "en facturas F1, F3 y R1-R4"
             );
         }
     }

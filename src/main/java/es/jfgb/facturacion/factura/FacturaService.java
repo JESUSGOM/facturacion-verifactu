@@ -1045,6 +1045,11 @@ public class FacturaService {
                     porcentaje
             );
 
+            validarTratamientoPermitidoPorTipoFactura(
+                    tratamientoFiscal,
+                    request.tipoFactura()
+            );
+
             BigDecimal basePositiva =
                     cantidad
                             .multiply(
@@ -1987,6 +1992,11 @@ public class FacturaService {
                     producto.getPorcentajeImpuesto()
             );
 
+            validarTratamientoPermitidoPorTipoFactura(
+                    tratamientoFiscal,
+                    TipoFactura.F2
+            );
+
             BigDecimal base =
                     cantidad
                             .multiply(
@@ -2775,8 +2785,34 @@ public class FacturaService {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Las operaciones exentas o no sujetas "
-                            + "deben tener porcentaje de impuesto 0"
+                    "Las operaciones con inversion del sujeto pasivo, "
+                            + "exentas o no sujetas deben tener "
+                            + "porcentaje de impuesto 0"
+            );
+        }
+    }
+
+    private void validarTratamientoPermitidoPorTipoFactura(
+            TratamientoFiscal tratamientoFiscal,
+            TipoFactura tipoFactura) {
+
+        if (!tratamientoFiscal.esInversionSujetoPasivo()) {
+            return;
+        }
+
+        boolean permitido =
+                tipoFactura == TipoFactura.F1
+                        || tipoFactura == TipoFactura.F3
+                        || tipoFactura == TipoFactura.R1
+                        || tipoFactura == TipoFactura.R2
+                        || tipoFactura == TipoFactura.R3
+                        || tipoFactura == TipoFactura.R4;
+
+        if (!permitido) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La inversion del sujeto pasivo S2 solo se permite "
+                            + "en facturas F1, F3 y R1-R4"
             );
         }
     }

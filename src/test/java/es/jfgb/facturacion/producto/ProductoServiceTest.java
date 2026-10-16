@@ -296,6 +296,58 @@ class ProductoServiceTest {
     }
 
     @Test
+    void crearInversionSujetoPasivoConservaS2YCuotaCero() {
+
+        Empresa empresa =
+                empresa(true);
+
+        ProductoRequest request =
+                request(
+                        "ISP-01",
+                        "Servicio con inversion"
+                );
+
+        request.setTratamientoFiscal(
+                TratamientoFiscal.S2
+        );
+
+        request.setPorcentajeImpuesto(
+                BigDecimal.ZERO.setScale(2)
+        );
+
+        when(
+                empresaRepository.findById(1L)
+        ).thenReturn(
+                Optional.of(empresa)
+        );
+
+        when(
+                productoRepository.saveAndFlush(
+                        any(Producto.class)
+                )
+        ).thenAnswer(
+                invocation -> invocation.getArgument(0)
+        );
+
+        ProductoResponse response =
+                service.crear(
+                        1L,
+                        request
+                );
+
+        assertEquals(
+                TratamientoFiscal.S2,
+                response.tratamientoFiscal()
+        );
+
+        assertEquals(
+                0,
+                response.porcentajeImpuesto()
+                        .compareTo(BigDecimal.ZERO)
+        );
+    }
+
+    @Test
     void crearRechazaEmpresaInactiva() {
 
         Empresa empresa =
