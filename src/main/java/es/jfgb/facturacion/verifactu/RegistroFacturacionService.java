@@ -1188,7 +1188,8 @@ public class RegistroFacturacionService {
 
             String claveRegimen =
                     obtenerClaveRegimen(
-                            impuesto
+                            impuesto,
+                            linea.getClaveRegimen()
                     );
 
             TratamientoFiscal tratamientoFiscal =
@@ -1474,36 +1475,59 @@ public class RegistroFacturacionService {
         };
     }
 
+    private static final java.util.Set<String> CLAVES_REGIMEN_AEAT =
+            java.util.Set.of(
+                    "01", "02", "03", "04", "05", "06",
+                    "07", "08", "09", "10", "11", "14",
+                    "15", "17", "18", "19", "20", "21"
+            );
+
     private String obtenerClaveRegimen(
-            String impuesto) {
+            String impuesto,
+            String claveRegimenLinea) {
 
-        return switch (impuesto) {
+        String normalizada =
+                claveRegimenLinea == null
+                        ? null
+                        : claveRegimenLinea.trim();
 
-            /*
-             * Régimen general IVA.
-             */
-            case "01" ->
-                    "01";
+        if ("02".equals(impuesto)) {
 
-            /*
-             * IPSI no informa ClaveRegimen.
-             */
-            case "02" ->
-                    null;
+            if (normalizada != null
+                    && !normalizada.isBlank()) {
 
-            /*
-             * Régimen general IGIC.
-             */
-            case "03" ->
-                    "01";
+                throw error(
+                        "IPSI no debe informar ClaveRegimen "
+                                + "en VERI*FACTU"
+                );
+            }
 
-            default ->
-                    throw error(
-                            "Código de impuesto AEAT "
-                                    + "no soportado: "
-                                    + impuesto
-                    );
-        };
+            return null;
+        }
+
+        if (!"01".equals(impuesto)
+                && !"03".equals(impuesto)) {
+
+            throw error(
+                    "Código de impuesto AEAT "
+                            + "no soportado: "
+                            + impuesto
+            );
+        }
+
+        if (normalizada == null
+                || normalizada.isBlank()) {
+            return "01";
+        }
+
+        if (!CLAVES_REGIMEN_AEAT.contains(normalizada)) {
+            throw error(
+                    "ClaveRegimen AEAT no soportada: "
+                            + normalizada
+            );
+        }
+
+        return normalizada;
     }
 
     /*

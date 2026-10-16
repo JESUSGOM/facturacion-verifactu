@@ -14,6 +14,13 @@ import java.util.Objects;
 @Service
 public class ProductoService {
 
+    private static final java.util.Set<String> CLAVES_REGIMEN_AEAT =
+            java.util.Set.of(
+                    "01", "02", "03", "04", "05", "06",
+                    "07", "08", "09", "10", "11", "14",
+                    "15", "17", "18", "19", "20", "21"
+            );
+
     private final ProductoRepository productoRepository;
     private final EmpresaRepository empresaRepository;
 
@@ -277,6 +284,13 @@ public class ProductoService {
                 tratamientoFiscal
         );
 
+        producto.setClaveRegimen(
+                normalizarClaveRegimen(
+                        request.getTipoImpuesto(),
+                        request.getClaveRegimen()
+                )
+        );
+
         producto.setPorcentajeImpuesto(
                 request.getPorcentajeImpuesto()
         );
@@ -297,6 +311,50 @@ public class ProductoService {
                             + "porcentaje de impuesto 0"
             );
         }
+    }
+
+    private String normalizarClaveRegimen(
+            es.jfgb.facturacion.empresa.TipoImpuesto tipoImpuesto,
+            String claveRegimen) {
+
+        if (tipoImpuesto == null) {
+            return claveRegimen;
+        }
+
+        String normalizada =
+                claveRegimen == null
+                        ? null
+                        : claveRegimen.trim();
+
+        if (tipoImpuesto
+                == es.jfgb.facturacion.empresa.TipoImpuesto.IPSI) {
+
+            if (normalizada != null
+                    && !normalizada.isBlank()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "IPSI no debe informar ClaveRegimen en VERI*FACTU"
+                );
+            }
+
+            return null;
+        }
+
+        if (normalizada == null
+                || normalizada.isBlank()) {
+            return "01";
+        }
+
+        if (!CLAVES_REGIMEN_AEAT.contains(normalizada)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "ClaveRegimen VERI*FACTU no valida: "
+                            + normalizada
+            );
+        }
+
+        return normalizada;
     }
 
     private String normalizarCodigo(
@@ -324,6 +382,7 @@ public class ProductoService {
                 producto.getPrecio(),
                 producto.getTipoImpuesto(),
                 producto.getTratamientoFiscal(),
+                producto.getClaveRegimen(),
                 producto.getPorcentajeImpuesto(),
                 producto.isActivo(),
                 producto.getFechaCreacion(),

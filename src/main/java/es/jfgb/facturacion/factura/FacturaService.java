@@ -5,6 +5,7 @@ import es.jfgb.facturacion.cliente.ClienteRepository;
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
 import es.jfgb.facturacion.empresa.TratamientoFiscal;
+import es.jfgb.facturacion.empresa.TipoImpuesto;
 import es.jfgb.facturacion.producto.Producto;
 import es.jfgb.facturacion.producto.ProductoRepository;
 import es.jfgb.facturacion.serie.SerieFacturacion;
@@ -1141,6 +1142,13 @@ public class FacturaService {
                     tratamientoFiscal
             );
 
+            linea.setClaveRegimen(
+                    normalizarClaveRegimen(
+                            lineaRequest.tipoImpuesto(),
+                            lineaRequest.claveRegimen()
+                    )
+            );
+
             linea.setPorcentajeImpuesto(
                     porcentaje
             );
@@ -2059,6 +2067,13 @@ public class FacturaService {
                     tratamientoFiscal
             );
 
+            linea.setClaveRegimen(
+                    normalizarClaveRegimen(
+                            producto.getTipoImpuesto(),
+                            producto.getClaveRegimen()
+                    )
+            );
+
             linea.setPorcentajeImpuesto(
                     producto.getPorcentajeImpuesto()
             );
@@ -2378,6 +2393,13 @@ public class FacturaService {
 
             linea.setTratamientoFiscal(
                     tratamientoFiscal
+            );
+
+            linea.setClaveRegimen(
+                    normalizarClaveRegimen(
+                            producto.getTipoImpuesto(),
+                            producto.getClaveRegimen()
+                    )
             );
 
             linea.setPorcentajeImpuesto(
@@ -2767,6 +2789,49 @@ public class FacturaService {
                 original.getTotal()
         );
     }
+    private static final java.util.Set<String> CLAVES_REGIMEN_AEAT =
+            java.util.Set.of(
+                    "01", "02", "03", "04", "05", "06",
+                    "07", "08", "09", "10", "11", "14",
+                    "15", "17", "18", "19", "20", "21"
+            );
+
+    private String normalizarClaveRegimen(
+            TipoImpuesto tipoImpuesto,
+            String claveRegimen) {
+
+        String normalizada =
+                claveRegimen == null
+                        ? null
+                        : claveRegimen.trim();
+
+        if (tipoImpuesto == TipoImpuesto.IPSI) {
+            if (normalizada != null
+                    && !normalizada.isBlank()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "IPSI no debe informar ClaveRegimen en VERI*FACTU"
+                );
+            }
+            return null;
+        }
+
+        if (normalizada == null
+                || normalizada.isBlank()) {
+            return "01";
+        }
+
+        if (!CLAVES_REGIMEN_AEAT.contains(normalizada)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "ClaveRegimen VERI*FACTU no valida: "
+                            + normalizada
+            );
+        }
+
+        return normalizada;
+    }
+
     private TratamientoFiscal normalizarTratamientoFiscal(
             TratamientoFiscal tratamientoFiscal) {
 
@@ -2858,6 +2923,7 @@ public class FacturaService {
                 linea.getSigno(),
                 linea.getTipoImpuesto(),
                 linea.getTratamientoFiscal(),
+                linea.getClaveRegimen(),
                 linea.getPorcentajeImpuesto(),
                 linea.getBaseImponible(),
                 linea.getCuotaImpuesto(),

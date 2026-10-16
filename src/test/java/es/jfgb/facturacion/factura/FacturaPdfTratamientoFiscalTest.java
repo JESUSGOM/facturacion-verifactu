@@ -220,6 +220,7 @@ class FacturaPdfTratamientoFiscalTest {
                 1,
                 TipoImpuesto.IGIC,
                 tratamientoFiscal,
+                "01",
                 new BigDecimal(porcentaje),
                 new BigDecimal("100.00"),
                 new BigDecimal(cuota),

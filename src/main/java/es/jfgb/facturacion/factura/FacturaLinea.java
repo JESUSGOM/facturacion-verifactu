@@ -52,6 +52,9 @@ public class FacturaLinea {
     private TratamientoFiscal tratamientoFiscal =
             TratamientoFiscal.S1;
 
+    @Column(name = "clave_regimen", length = 2)
+    private String claveRegimen;
+
     @Column(name = "porcentaje_impuesto", nullable = false, precision = 5, scale = 2)
     private BigDecimal porcentajeImpuesto;
 
@@ -137,6 +140,14 @@ public class FacturaLinea {
     public void setTratamientoFiscal(
             TratamientoFiscal tratamientoFiscal) {
         this.tratamientoFiscal = tratamientoFiscal;
+    }
+
+    public String getClaveRegimen() {
+        return claveRegimen;
+    }
+
+    public void setClaveRegimen(String claveRegimen) {
+        this.claveRegimen = claveRegimen;
     }
 
     public BigDecimal getPorcentajeImpuesto() {

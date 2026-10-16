@@ -31,6 +31,9 @@ public class ProductoRequest {
 
     private TratamientoFiscal tratamientoFiscal;
 
+    @Size(max = 2)
+    private String claveRegimen;
+
     @NotNull
     @DecimalMin(value = "0.00")
     @DecimalMax(value = "100.00")
@@ -92,6 +95,14 @@ public class ProductoRequest {
     public void setTratamientoFiscal(
             TratamientoFiscal tratamientoFiscal) {
         this.tratamientoFiscal = tratamientoFiscal;
+    }
+
+    public String getClaveRegimen() {
+        return claveRegimen;
+    }
+
+    public void setClaveRegimen(String claveRegimen) {
+        this.claveRegimen = claveRegimen;
     }
 
     public BigDecimal getPorcentajeImpuesto() {

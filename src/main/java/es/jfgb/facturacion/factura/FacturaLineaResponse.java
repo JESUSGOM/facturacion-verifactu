@@ -14,6 +14,7 @@ public record FacturaLineaResponse(
         Integer signo,
         TipoImpuesto tipoImpuesto,
         TratamientoFiscal tratamientoFiscal,
+        String claveRegimen,
         BigDecimal porcentajeImpuesto,
         BigDecimal baseImponible,
         BigDecimal cuotaImpuesto,

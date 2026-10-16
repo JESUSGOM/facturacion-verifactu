@@ -250,6 +250,10 @@ class FacturaServiceTest {
                 TratamientoFiscal.E1
         );
 
+        producto.setClaveRegimen(
+                "17"
+        );
+
         when(
                 facturaRepository.findConBloqueo(
                         1L,
@@ -316,6 +320,11 @@ class FacturaServiceTest {
         );
 
         assertEquals(
+                "17",
+                linea.getClaveRegimen()
+        );
+
+        assertEquals(
                 new BigDecimal("0.00"),
                 linea.getCuotaImpuesto()
         );
@@ -330,6 +339,13 @@ class FacturaServiceTest {
                 response.lineas()
                         .getFirst()
                         .tratamientoFiscal()
+        );
+
+        assertEquals(
+                "17",
+                response.lineas()
+                        .getFirst()
+                        .claveRegimen()
         );
     }
 

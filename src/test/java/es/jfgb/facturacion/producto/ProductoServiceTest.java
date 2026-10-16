@@ -245,6 +245,11 @@ class ProductoServiceTest {
         );
 
         assertEquals(
+                "01",
+                response.claveRegimen()
+        );
+
+        assertEquals(
                 0,
                 response.porcentajeImpuesto()
                         .compareTo(BigDecimal.ZERO)
@@ -345,6 +350,59 @@ class ProductoServiceTest {
                 response.porcentajeImpuesto()
                         .compareTo(BigDecimal.ZERO)
         );
+    }
+
+    @Test
+    void crearConservaClaveRegimenEspecial() {
+
+        Empresa empresa = empresa(true);
+
+        ProductoRequest request =
+                request(
+                        "OSS-01",
+                        "Servicio regimen especial"
+                );
+
+        request.setClaveRegimen("17");
+
+        when(empresaRepository.findById(1L))
+                .thenReturn(Optional.of(empresa));
+
+        when(productoRepository.saveAndFlush(any(Producto.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductoResponse response =
+                service.crear(1L, request);
+
+        assertEquals("17", response.claveRegimen());
+    }
+
+    @Test
+    void crearRechazaClaveRegimenInvalida() {
+
+        Empresa empresa = empresa(true);
+
+        ProductoRequest request =
+                request(
+                        "BAD-REG",
+                        "Servicio regimen incorrecto"
+                );
+
+        request.setClaveRegimen("99");
+
+        when(empresaRepository.findById(1L))
+                .thenReturn(Optional.of(empresa));
+
+        ResponseStatusException ex =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> service.crear(1L, request)
+                );
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+
+        verify(productoRepository, never())
+                .saveAndFlush(any());
     }
 
     @Test
