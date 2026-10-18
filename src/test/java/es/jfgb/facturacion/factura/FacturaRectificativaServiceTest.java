@@ -5,6 +5,7 @@ import es.jfgb.facturacion.cliente.ClienteRepository;
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import es.jfgb.facturacion.producto.ProductoRepository;
 import es.jfgb.facturacion.serie.SerieFacturacion;
 import es.jfgb.facturacion.serie.SerieFacturacionRepository;
@@ -251,6 +252,147 @@ class FacturaRectificativaServiceTest {
                 never()
         ).crearAlta(
                 any()
+        );
+    }
+
+    @Test
+    void crearRectificativaPorSustitucionConRecargoConservaSnapshotYTotales() {
+
+        prepararEmpresaYSerieRectificativa();
+        prepararDatosParaConvertir();
+
+        Factura original =
+                facturaOriginalConRecargo(
+                        "100.00",
+                        "21.00",
+                        "5.20"
+                );
+
+        when(
+                facturaRepository.findByIdAndEmpresa_Id(
+                        100L,
+                        1L
+                )
+        ).thenReturn(
+                Optional.of(original)
+        );
+
+        when(
+                facturaRepository.saveAndFlush(
+                        any(Factura.class)
+                )
+        ).thenAnswer(
+                invocation -> invocation.getArgument(0)
+        );
+
+        FacturaRectificativaRequest request =
+                new FacturaRectificativaRequest(
+                        20L,
+                        TipoFactura.R1,
+                        TipoRectificativa.S,
+                        "Sustitucion con recargo",
+                        List.of(100L),
+                        null,
+                        List.of(
+                                new FacturaRectificativaLineaRequest(
+                                        null,
+                                        "Linea corregida con recargo",
+                                        new BigDecimal("1.0000"),
+                                        new BigDecimal("80.0000"),
+                                        TipoImpuesto.IVA,
+                                        TratamientoFiscal.S1,
+                                        "01",
+                                        new BigDecimal("21.00"),
+                                        new BigDecimal("5.20"),
+                                        1
+                                )
+                        )
+                );
+
+        FacturaResponse response =
+                service.crearBorradorRectificativo(
+                        1L,
+                        request
+                );
+
+        ArgumentCaptor<Factura> captor =
+                ArgumentCaptor.forClass(
+                        Factura.class
+                );
+
+        verify(
+                facturaRepository
+        ).saveAndFlush(
+                captor.capture()
+        );
+
+        Factura guardada =
+                captor.getValue();
+
+        assertEquals(
+                0,
+                guardada.getBaseRectificada()
+                        .compareTo(new BigDecimal("100.00"))
+        );
+
+        assertEquals(
+                0,
+                guardada.getCuotaRectificada()
+                        .compareTo(new BigDecimal("21.00"))
+        );
+
+        assertEquals(
+                0,
+                guardada.getCuotaRecargoRectificada()
+                        .compareTo(new BigDecimal("5.20"))
+        );
+
+        assertEquals(
+                0,
+                guardada.getBaseImponible()
+                        .compareTo(new BigDecimal("80.00"))
+        );
+
+        assertEquals(
+                0,
+                guardada.getCuotaImpuesto()
+                        .compareTo(new BigDecimal("16.80"))
+        );
+
+        assertEquals(
+                0,
+                guardada.getTotal()
+                        .compareTo(new BigDecimal("100.96"))
+        );
+
+        FacturaLinea linea =
+                guardada.getLineas()
+                        .getFirst();
+
+        assertEquals(
+                0,
+                linea.getPorcentajeRecargoEquivalencia()
+                        .compareTo(new BigDecimal("5.20"))
+        );
+
+        assertEquals(
+                0,
+                linea.getCuotaRecargoEquivalencia()
+                        .compareTo(new BigDecimal("4.16"))
+        );
+
+        assertEquals(
+                0,
+                response.cuotaRecargoRectificada()
+                        .compareTo(new BigDecimal("5.20"))
+        );
+
+        assertEquals(
+                0,
+                response.lineas()
+                        .getFirst()
+                        .cuotaRecargoEquivalencia()
+                        .compareTo(new BigDecimal("4.16"))
         );
     }
 
@@ -767,6 +909,42 @@ class FacturaRectificativaServiceTest {
 
         original.setClienteCodigoPais(
                 "ES"
+        );
+
+        return original;
+    }
+
+    private Factura facturaOriginalConRecargo(
+            String base,
+            String cuota,
+            String cuotaRecargo) {
+
+        Factura original =
+                facturaOriginal(
+                        base,
+                        cuota
+                );
+
+        FacturaLinea linea =
+                new FacturaLinea();
+
+        linea.setPorcentajeRecargoEquivalencia(
+                new BigDecimal("5.20")
+        );
+
+        linea.setCuotaRecargoEquivalencia(
+                new BigDecimal(cuotaRecargo)
+        );
+
+        original.agregarLinea(
+                linea
+        );
+
+        original.setTotal(
+                new BigDecimal(base)
+                        .add(new BigDecimal(cuota))
+                        .add(new BigDecimal(cuotaRecargo))
+                        .setScale(2)
         );
 
         return original;

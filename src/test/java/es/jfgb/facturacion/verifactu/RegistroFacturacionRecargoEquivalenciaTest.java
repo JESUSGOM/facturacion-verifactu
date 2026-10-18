@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -131,6 +132,25 @@ class RegistroFacturacionRecargoEquivalenciaTest {
                 0,
                 registro.getImporteTotal()
                         .compareTo(new BigDecimal("126.20"))
+        );
+
+        String huellaEsperada =
+                new HuellaVerifactuService().calcularAlta(
+                        registro.getNifEmisor(),
+                        registro.getNumSerieFactura(),
+                        registro.getFechaExpedicion(),
+                        registro.getTipoFactura(),
+                        new BigDecimal("26.20"),
+                        registro.getImporteTotal(),
+                        registro.getHuellaAnterior(),
+                        OffsetDateTime.parse(
+                                registro.getFechaHoraGeneracion()
+                        )
+                );
+
+        assertEquals(
+                huellaEsperada,
+                registro.getHuella()
         );
 
         asignarId(registro, 191L);

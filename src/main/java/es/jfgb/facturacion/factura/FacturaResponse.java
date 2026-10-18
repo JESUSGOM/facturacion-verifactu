@@ -22,6 +22,7 @@ public record FacturaResponse(
         String motivoRectificacion,
         BigDecimal baseRectificada,
         BigDecimal cuotaRectificada,
+        BigDecimal cuotaRecargoRectificada,
 
         String observaciones,
 
@@ -117,6 +118,7 @@ public record FacturaResponse(
                 motivoRectificacion,
                 baseRectificada,
                 cuotaRectificada,
+                null,
 
                 observaciones,
 
@@ -212,6 +214,7 @@ public record FacturaResponse(
                 motivoRectificacion,
                 baseRectificada,
                 cuotaRectificada,
+                null,
 
                 observaciones,
 
@@ -297,6 +300,7 @@ public record FacturaResponse(
                 fechaExpedicion,
 
                 TipoFactura.F1,
+                null,
                 null,
                 null,
                 null,

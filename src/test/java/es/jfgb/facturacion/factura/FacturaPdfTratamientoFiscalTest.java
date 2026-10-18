@@ -131,6 +131,144 @@ class FacturaPdfTratamientoFiscalTest {
         );
     }
 
+    @Test
+    void pdfRectificativaMuestraCuotaRecargoRectificada()
+            throws Exception {
+
+        when(
+                facturaService.obtener(
+                        1L,
+                        101L
+                )
+        ).thenReturn(
+                respuestaRectificativaConRecargo()
+        );
+
+        when(
+                facturaRepository.findByIdAndEmpresa_Id(
+                        101L,
+                        1L
+                )
+        ).thenReturn(
+                Optional.of(
+                        facturaPersistida()
+                )
+        );
+
+        when(
+                qrFacturaService.generarPng(
+                        1L,
+                        101L
+                )
+        ).thenReturn(
+                crearPng()
+        );
+
+        String texto =
+                extraerTextoPdf(
+                        service.generar(
+                                1L,
+                                101L
+                        )
+                );
+
+        assertTrue(
+                texto.contains(
+                        "Cuota recargo rectificada"
+                ),
+                texto
+        );
+
+        assertTrue(
+                texto.contains(
+                        "5,20"
+                ) || texto.contains(
+                        "5.20"
+                ),
+                texto
+        );
+    }
+
+    private FacturaResponse respuestaRectificativaConRecargo() {
+
+        return new FacturaResponse(
+                101L,
+                1L,
+                10L,
+                20L,
+                "R2026",
+
+                EstadoFactura.EMITIDA,
+                2L,
+                LocalDate.of(
+                        2026,
+                        10,
+                        18
+                ),
+
+                TipoFactura.R1,
+                TipoRectificativa.S,
+                "Sustitucion con recargo",
+                new BigDecimal("100.00"),
+                new BigDecimal("21.00"),
+                new BigDecimal("5.20"),
+
+                "Factura rectificativa con recargo",
+
+                new BigDecimal("80.00"),
+                new BigDecimal("16.80"),
+                new BigDecimal("100.96"),
+
+                "12345678Z",
+                "Cliente de Prueba",
+                "Calle Cliente 1",
+                "38001",
+                "Santa Cruz de Tenerife",
+                "Santa Cruz de Tenerife",
+                "ES",
+                null,
+                null,
+
+                Instant.parse(
+                        "2026-10-18T08:00:00Z"
+                ),
+                Instant.parse(
+                        "2026-10-18T08:01:00Z"
+                ),
+                Instant.parse(
+                        "2026-10-18T08:02:00Z"
+                ),
+
+                null,
+                null,
+
+                List.of(),
+
+                List.of(),
+
+                List.of(
+                        new FacturaLineaResponse(
+                                6L,
+                                6L,
+                                "Linea rectificada con recargo",
+                                BigDecimal.ONE,
+                                new BigDecimal("80.00"),
+                                1,
+                                TipoImpuesto.IVA,
+                                TratamientoFiscal.S1,
+                                "01",
+                                new BigDecimal("21.00"),
+                                new BigDecimal("80.00"),
+                                new BigDecimal("16.80"),
+                                new BigDecimal("5.20"),
+                                new BigDecimal("4.16"),
+                                new BigDecimal("100.96"),
+                                1
+                        )
+                )
+        );
+    }
+
     private FacturaResponse respuesta() {
 
         return new FacturaResponse(

@@ -665,6 +665,25 @@ public class FacturaPdfService {
                     normal,
                     Element.ALIGN_LEFT
             );
+
+            if (factura.cuotaRecargoRectificada() != null) {
+
+                agregarCelda(
+                        tabla,
+                        "Cuota recargo rectificada",
+                        titulo,
+                        Element.ALIGN_LEFT
+                );
+
+                agregarCelda(
+                        tabla,
+                        importe(
+                                factura.cuotaRecargoRectificada()
+                        ),
+                        normal,
+                        Element.ALIGN_LEFT
+                );
+            }
         }
 
         documento.add(

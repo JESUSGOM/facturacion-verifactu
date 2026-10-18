@@ -43,6 +43,11 @@ public record FacturaRectificativaLineaRequest(
         @Digits(integer = 3, fraction = 2)
         BigDecimal porcentajeImpuesto,
 
+        @DecimalMin(value = "0.00")
+        @DecimalMax(value = "100.00")
+        @Digits(integer = 3, fraction = 2)
+        BigDecimal porcentajeRecargoEquivalencia,
+
         @NotNull
         Integer signo
 ) {
@@ -65,6 +70,7 @@ public record FacturaRectificativaLineaRequest(
                 TratamientoFiscal.S1,
                 null,
                 porcentajeImpuesto,
+                null,
                 signo
         );
     }
@@ -88,6 +94,32 @@ public record FacturaRectificativaLineaRequest(
                 tratamientoFiscal,
                 null,
                 porcentajeImpuesto,
+                null,
+                signo
+        );
+    }
+
+    public FacturaRectificativaLineaRequest(
+            Long productoId,
+            String descripcion,
+            BigDecimal cantidad,
+            BigDecimal precioUnitario,
+            TipoImpuesto tipoImpuesto,
+            TratamientoFiscal tratamientoFiscal,
+            String claveRegimen,
+            BigDecimal porcentajeImpuesto,
+            Integer signo) {
+
+        this(
+                productoId,
+                descripcion,
+                cantidad,
+                precioUnitario,
+                tipoImpuesto,
+                tratamientoFiscal,
+                claveRegimen,
+                porcentajeImpuesto,
+                null,
                 signo
         );
     }

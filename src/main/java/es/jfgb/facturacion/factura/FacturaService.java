@@ -738,6 +738,9 @@ public class FacturaService {
         BigDecimal cuotaOriginal =
                 BigDecimal.ZERO;
 
+        BigDecimal cuotaRecargoOriginal =
+                BigDecimal.ZERO;
+
         int ordenOriginal = 1;
 
         for (Long originalId
@@ -755,14 +758,6 @@ public class FacturaService {
                                             "Factura original no encontrada: "
                                                     + originalId
                                     ));
-
-            if (tieneRecargoEquivalencia(original)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Las facturas rectificativas con recargo de equivalencia "
-                                + "se habilitaran en un bloque especifico"
-                );
-            }
 
             if (original.getEstado()
                     != EstadoFactura.EMITIDA) {
@@ -850,6 +845,13 @@ public class FacturaService {
                             original.getCuotaImpuesto()
                     );
 
+            cuotaRecargoOriginal =
+                    cuotaRecargoOriginal.add(
+                            calcularCuotaRecargoFactura(
+                                    original
+                            )
+                    );
+
             FacturaRectificada relacion =
                     new FacturaRectificada();
 
@@ -911,6 +913,10 @@ public class FacturaService {
                     null
             );
 
+            factura.setCuotaRecargoRectificada(
+                    null
+            );
+
         } else {
 
             factura.setBaseRectificada(
@@ -922,6 +928,15 @@ public class FacturaService {
 
             factura.setCuotaRectificada(
                     cuotaOriginal.setScale(
+                            2,
+                            RoundingMode.HALF_UP
+                    )
+            );
+
+            factura.setCuotaRecargoRectificada(
+                    cuotaRecargoOriginal.signum() == 0
+                            ? null
+                            : cuotaRecargoOriginal.setScale(
                             2,
                             RoundingMode.HALF_UP
                     )
@@ -1018,6 +1033,13 @@ public class FacturaService {
                             lineaRequest.tratamientoFiscal()
                     );
 
+            BigDecimal porcentajeRecargo =
+                    normalizarRecargoEquivalencia(
+                            lineaRequest.tipoImpuesto(),
+                            tratamientoFiscal,
+                            lineaRequest.porcentajeRecargoEquivalencia()
+                    );
+
             if (cantidad == null
                     || cantidad.signum() <= 0) {
 
@@ -1080,6 +1102,12 @@ public class FacturaService {
                                     RoundingMode.HALF_UP
                             );
 
+            BigDecimal cuotaRecargoPositiva =
+                    calcularCuotaRecargoEquivalencia(
+                            basePositiva,
+                            porcentajeRecargo
+                    );
+
             BigDecimal factorSigno =
                     BigDecimal.valueOf(
                             signo
@@ -1105,10 +1133,23 @@ public class FacturaService {
                                     RoundingMode.HALF_UP
                             );
 
+            BigDecimal cuotaRecargo =
+                    cuotaRecargoPositiva
+                            .multiply(
+                                    factorSigno
+                            )
+                            .setScale(
+                                    2,
+                                    RoundingMode.HALF_UP
+                            );
+
             BigDecimal totalLinea =
                     base
                             .add(
                                     cuota
+                            )
+                            .add(
+                                    cuotaRecargo
                             )
                             .setScale(
                                     2,
@@ -1161,12 +1202,22 @@ public class FacturaService {
                     porcentaje
             );
 
+            linea.setPorcentajeRecargoEquivalencia(
+                    porcentajeRecargo
+            );
+
             linea.setBaseImponible(
                     base
             );
 
             linea.setCuotaImpuesto(
                     cuota
+            );
+
+            linea.setCuotaRecargoEquivalencia(
+                    porcentajeRecargo == null
+                            ? null
+                            : cuotaRecargo
             );
 
             linea.setTotal(
@@ -1295,6 +1346,10 @@ public class FacturaService {
 
         factura.setCuotaRectificada(
                 propuesta.getCuotaRectificada()
+        );
+
+        factura.setCuotaRecargoRectificada(
+                propuesta.getCuotaRecargoRectificada()
         );
 
         factura.setObservaciones(
@@ -2790,6 +2845,7 @@ public class FacturaService {
                 factura.getMotivoRectificacion(),
                 factura.getBaseRectificada(),
                 factura.getCuotaRectificada(),
+                factura.getCuotaRecargoRectificada(),
 
                 factura.getObservaciones(),
 
@@ -2950,17 +3006,18 @@ public class FacturaService {
                 );
     }
 
-    private boolean tieneRecargoEquivalencia(
+    private BigDecimal calcularCuotaRecargoFactura(
             Factura factura) {
 
         if (factura == null || factura.getLineas() == null) {
-            return false;
+            return BigDecimal.ZERO.setScale(2);
         }
 
         return factura.getLineas().stream()
-                .anyMatch(linea ->
-                        linea.getPorcentajeRecargoEquivalencia() != null
-                                || linea.getCuotaRecargoEquivalencia() != null);
+                .map(FacturaLinea::getCuotaRecargoEquivalencia)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private TratamientoFiscal normalizarTratamientoFiscal(

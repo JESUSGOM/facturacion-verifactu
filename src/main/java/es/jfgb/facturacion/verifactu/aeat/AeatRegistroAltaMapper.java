@@ -308,6 +308,7 @@ public class AeatRegistroAltaMapper {
             if (registro.getTipoRectificativa() != null
                     || registro.getBaseRectificada() != null
                     || registro.getCuotaRectificada() != null
+                    || registro.getCuotaRecargoRectificada() != null
                     || (registro.getFacturasRectificadas() != null
                     && !registro.getFacturasRectificadas()
                     .isEmpty())) {
@@ -347,7 +348,8 @@ public class AeatRegistroAltaMapper {
             case I -> {
 
                 if (registro.getBaseRectificada() != null
-                        || registro.getCuotaRectificada() != null) {
+                        || registro.getCuotaRectificada() != null
+                        || registro.getCuotaRecargoRectificada() != null) {
 
                     throw new IllegalStateException(
                             "La rectificativa por diferencias "
@@ -388,11 +390,15 @@ public class AeatRegistroAltaMapper {
                         )
                 );
 
-                /*
-                 * CuotaRecargoRectificado permanece ausente
-                 * mientras Gombeth Factura no modele recargo
-                 * de equivalencia rectificado en el snapshot.
-                 */
+                if (registro.getCuotaRecargoRectificada() != null) {
+
+                    importeRectificacion.setCuotaRecargoRectificado(
+                            importeObligatorio(
+                                    registro.getCuotaRecargoRectificada(),
+                                    "CuotaRecargoRectificado"
+                            )
+                    );
+                }
 
                 alta.setImporteRectificacion(
                         importeRectificacion

@@ -3,6 +3,7 @@ package es.jfgb.facturacion.verifactu;
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
 import es.jfgb.facturacion.empresa.TipoImpuesto;
+import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import es.jfgb.facturacion.factura.Factura;
 import es.jfgb.facturacion.factura.FacturaLinea;
 import es.jfgb.facturacion.factura.FacturaRectificada;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -209,6 +211,131 @@ class RegistroFacturacionRectificativaServiceTest {
                 )
         );
     }
+    @Test
+    void generaRectificativaSustitutivaConRecargoYHuellaFiscalCorrecta() {
+
+        Contexto contexto =
+                prepararContexto(
+                        TipoRectificativa.S
+                );
+
+        Factura factura =
+                contexto.factura();
+
+        factura.setBaseRectificada(
+                new BigDecimal("100.00")
+        );
+
+        factura.setCuotaRectificada(
+                new BigDecimal("21.00")
+        );
+
+        factura.setCuotaRecargoRectificada(
+                new BigDecimal("5.20")
+        );
+
+        factura.setBaseImponible(
+                new BigDecimal("80.00")
+        );
+
+        factura.setCuotaImpuesto(
+                new BigDecimal("16.80")
+        );
+
+        factura.setTotal(
+                new BigDecimal("100.96")
+        );
+
+        factura.agregarLinea(
+                crearLineaConRecargo()
+        );
+
+        RegistroFacturacion registro =
+                contexto.service().crearAlta(
+                        factura
+                );
+
+        assertEquals(
+                new BigDecimal("5.20"),
+                registro.getCuotaRecargoRectificada()
+        );
+
+        assertEquals(
+                0,
+                registro.getCuotaTotal()
+                        .compareTo(new BigDecimal("20.96"))
+        );
+
+        assertEquals(
+                0,
+                registro.getImporteTotal()
+                        .compareTo(new BigDecimal("100.96"))
+        );
+
+        String huellaEsperada =
+                new HuellaVerifactuService().calcularAlta(
+                        registro.getNifEmisor(),
+                        registro.getNumSerieFactura(),
+                        registro.getFechaExpedicion(),
+                        registro.getTipoFactura(),
+                        new BigDecimal("20.96"),
+                        registro.getImporteTotal(),
+                        registro.getHuellaAnterior(),
+                        OffsetDateTime.parse(
+                                registro.getFechaHoraGeneracion()
+                        )
+                );
+
+        assertEquals(
+                huellaEsperada,
+                registro.getHuella()
+        );
+
+        asignarId(
+                registro,
+                31L
+        );
+
+        String xml =
+                new AeatSolicitudAltaXmlBuilder(
+                        new AeatRegistroAltaMapper()
+                ).generarXml(
+                        registro
+                );
+
+        assertTrue(
+                xml.contains(
+                        "CuotaRecargoRectificado>5.20</"
+                ) || xml.contains(
+                        "CuotaRecargoRectificado>5.2</"
+                ),
+                xml
+        );
+
+        assertTrue(
+                xml.contains(
+                        "TipoRecargoEquivalencia>5.20</"
+                ) || xml.contains(
+                        "TipoRecargoEquivalencia>5.2</"
+                ),
+                xml
+        );
+
+        assertTrue(
+                xml.contains(
+                        "CuotaRecargoEquivalencia>4.16</"
+                ),
+                xml
+        );
+
+        assertDoesNotThrow(
+                () -> new AeatXmlSchemaValidator()
+                        .validar(
+                                xml
+                        )
+        );
+    }
+
     @Test
     void creaSnapshotRectificativaPorSustitucion() {
 
@@ -583,6 +710,70 @@ class RegistroFacturacionRectificativaServiceTest {
 
         linea.setTotal(
                 new BigDecimal(total)
+        );
+
+        linea.setOrden(
+                1
+        );
+
+        return linea;
+    }
+
+    private FacturaLinea crearLineaConRecargo() {
+
+        FacturaLinea linea =
+                new FacturaLinea();
+
+        linea.setDescripcion(
+                "Rectificacion con recargo"
+        );
+
+        linea.setCantidad(
+                BigDecimal.ONE
+        );
+
+        linea.setPrecioUnitario(
+                new BigDecimal("80.00")
+        );
+
+        linea.setSigno(
+                1
+        );
+
+        linea.setTipoImpuesto(
+                TipoImpuesto.IVA
+        );
+
+        linea.setTratamientoFiscal(
+                TratamientoFiscal.S1
+        );
+
+        linea.setClaveRegimen(
+                "01"
+        );
+
+        linea.setPorcentajeImpuesto(
+                new BigDecimal("21.00")
+        );
+
+        linea.setPorcentajeRecargoEquivalencia(
+                new BigDecimal("5.20")
+        );
+
+        linea.setBaseImponible(
+                new BigDecimal("80.00")
+        );
+
+        linea.setCuotaImpuesto(
+                new BigDecimal("16.80")
+        );
+
+        linea.setCuotaRecargoEquivalencia(
+                new BigDecimal("4.16")
+        );
+
+        linea.setTotal(
+                new BigDecimal("100.96")
         );
 
         linea.setOrden(

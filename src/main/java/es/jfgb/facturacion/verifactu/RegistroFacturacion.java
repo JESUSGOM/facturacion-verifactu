@@ -107,6 +107,14 @@ public class RegistroFacturacion {
     private BigDecimal cuotaRectificada;
 
     @Column(
+            name = "cuota_recargo_rectificada",
+            precision = 15,
+            scale = 2,
+            updatable = false
+    )
+    private BigDecimal cuotaRecargoRectificada;
+
+    @Column(
             name = "cuota_total",
             nullable = false,
             precision = 15,
@@ -551,6 +559,17 @@ public class RegistroFacturacion {
             BigDecimal cuotaRectificada) {
 
         this.cuotaRectificada = cuotaRectificada;
+    }
+
+    public BigDecimal getCuotaRecargoRectificada() {
+        return cuotaRecargoRectificada;
+    }
+
+    public void setCuotaRecargoRectificada(
+            BigDecimal cuotaRecargoRectificada) {
+
+        this.cuotaRecargoRectificada =
+                cuotaRecargoRectificada;
     }
 
     public BigDecimal getCuotaTotal() {

@@ -218,13 +218,23 @@ public class RegistroFacturacionService {
         String tipoFactura =
                 factura.getTipoFactura().name();
 
+        BigDecimal cuotaTotalFiscal =
+                normalizarImporte(
+                        factura.getCuotaImpuesto()
+                                .add(
+                                        calcularCuotaRecargoFactura(
+                                                factura
+                                        )
+                                )
+                );
+
         String huella =
                 huellaVerifactuService.calcularAlta(
                         empresa.getNif(),
                         numSerieFactura,
                         factura.getFechaExpedicion(),
                         tipoFactura,
-                        factura.getCuotaImpuesto(),
+                        cuotaTotalFiscal,
                         factura.getTotal(),
                         huellaAnterior,
                         fechaHoraGeneracion
@@ -307,6 +317,14 @@ public class RegistroFacturacionService {
                         )
                 );
 
+                registro.setCuotaRecargoRectificada(
+                        factura.getCuotaRecargoRectificada() == null
+                                ? null
+                                : normalizarImporte(
+                                factura.getCuotaRecargoRectificada()
+                        )
+                );
+
             } else {
 
                 registro.setBaseRectificada(
@@ -314,6 +332,10 @@ public class RegistroFacturacionService {
                 );
 
                 registro.setCuotaRectificada(
+                        null
+                );
+
+                registro.setCuotaRecargoRectificada(
                         null
                 );
             }
@@ -329,6 +351,10 @@ public class RegistroFacturacionService {
             );
 
             registro.setCuotaRectificada(
+                    null
+            );
+
+            registro.setCuotaRecargoRectificada(
                     null
             );
         }
@@ -553,14 +579,7 @@ public class RegistroFacturacionService {
             );
         }
         registro.setCuotaTotal(
-                normalizarImporte(
-                        factura.getCuotaImpuesto()
-                                .add(
-                                        calcularCuotaRecargoFactura(
-                                                factura
-                                        )
-                                )
-                )
+                cuotaTotalFiscal
         );
 
         registro.setImporteTotal(
@@ -1018,12 +1037,13 @@ public class RegistroFacturacionService {
                     == TipoRectificativa.I) {
 
                 if (factura.getBaseRectificada() != null
-                        || factura.getCuotaRectificada() != null) {
+                        || factura.getCuotaRectificada() != null
+                        || factura.getCuotaRecargoRectificada() != null) {
 
                     throw error(
                             "Una rectificativa por diferencias "
-                                    + "no debe informar "
-                                    + "base/cuota rectificada"
+                                    + "no debe informar base, cuota ni "
+                                    + "recargo rectificados"
                     );
                 }
             }
@@ -1038,6 +1058,15 @@ public class RegistroFacturacionService {
                             "Una rectificativa por sustitucion "
                                     + "debe informar "
                                     + "base/cuota rectificada"
+                    );
+                }
+
+                if (factura.getCuotaRecargoRectificada() != null
+                        && factura.getCuotaRecargoRectificada().signum() < 0) {
+
+                    throw error(
+                            "La cuota de recargo rectificada "
+                                    + "no puede ser negativa"
                     );
                 }
             }

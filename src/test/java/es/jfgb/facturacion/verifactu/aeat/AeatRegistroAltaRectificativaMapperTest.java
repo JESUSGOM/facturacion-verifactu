@@ -115,6 +115,10 @@ class AeatRegistroAltaRectificativaMapperTest {
                 new BigDecimal("7.00")
         );
 
+        registro.setCuotaRecargoRectificada(
+                new BigDecimal("5.20")
+        );
+
         registro.setCuotaTotal(
                 new BigDecimal("5.60")
         );
@@ -192,7 +196,8 @@ class AeatRegistroAltaRectificativaMapperTest {
                         .getCuotaRectificada()
         );
 
-        assertNull(
+        assertEquals(
+                "5.20",
                 alta.getImporteRectificacion()
                         .getCuotaRecargoRectificado()
         );

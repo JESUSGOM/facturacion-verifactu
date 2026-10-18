@@ -83,6 +83,14 @@ public class Factura {
             scale = 2
     )
     private BigDecimal cuotaRectificada;
+
+    @Column(
+            name = "cuota_recargo_rectificada",
+            precision = 15,
+            scale = 2
+    )
+    private BigDecimal cuotaRecargoRectificada;
+
     @Column(length = 1000)
     private String observaciones;
 
@@ -348,6 +356,17 @@ public class Factura {
         this.cuotaRectificada =
                 cuotaRectificada;
     }
+
+    public BigDecimal getCuotaRecargoRectificada() {
+        return cuotaRecargoRectificada;
+    }
+
+    public void setCuotaRecargoRectificada(
+            BigDecimal cuotaRecargoRectificada) {
+        this.cuotaRecargoRectificada =
+                cuotaRecargoRectificada;
+    }
+
     public String getObservaciones() {
         return observaciones;
     }
