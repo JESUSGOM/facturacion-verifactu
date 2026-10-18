@@ -34,6 +34,11 @@ public class ProductoRequest {
     @Size(max = 2)
     private String claveRegimen;
 
+    @DecimalMin(value = "0.00")
+    @DecimalMax(value = "100.00")
+    @Digits(integer = 3, fraction = 2)
+    private BigDecimal porcentajeRecargoEquivalencia;
+
     @NotNull
     @DecimalMin(value = "0.00")
     @DecimalMax(value = "100.00")
@@ -103,6 +108,16 @@ public class ProductoRequest {
 
     public void setClaveRegimen(String claveRegimen) {
         this.claveRegimen = claveRegimen;
+    }
+
+    public BigDecimal getPorcentajeRecargoEquivalencia() {
+        return porcentajeRecargoEquivalencia;
+    }
+
+    public void setPorcentajeRecargoEquivalencia(
+            BigDecimal porcentajeRecargoEquivalencia) {
+        this.porcentajeRecargoEquivalencia =
+                porcentajeRecargoEquivalencia;
     }
 
     public BigDecimal getPorcentajeImpuesto() {

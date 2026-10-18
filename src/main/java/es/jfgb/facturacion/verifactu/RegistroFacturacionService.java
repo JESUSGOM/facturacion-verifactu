@@ -555,6 +555,11 @@ public class RegistroFacturacionService {
         registro.setCuotaTotal(
                 normalizarImporte(
                         factura.getCuotaImpuesto()
+                                .add(
+                                        calcularCuotaRecargoFactura(
+                                                factura
+                                        )
+                                )
                 )
         );
 
@@ -1232,6 +1237,13 @@ public class RegistroFacturacionService {
                             ? porcentaje
                             : null;
 
+            BigDecimal tipoRecargoEquivalencia =
+                    normalizarRecargoEquivalencia(
+                            impuesto,
+                            tratamientoFiscal,
+                            linea.getPorcentajeRecargoEquivalencia()
+                    );
+
             BigDecimal base =
                     normalizarImporte(
                             linea.getBaseImponible()
@@ -1251,13 +1263,21 @@ public class RegistroFacturacionService {
                 );
             }
 
+            BigDecimal cuotaRecargoEquivalencia =
+                    normalizarCuotaRecargoEquivalencia(
+                            tipoRecargoEquivalencia,
+                            linea.getCuotaRecargoEquivalencia(),
+                            base
+                    );
+
             ClaveDesglose clave =
                     new ClaveDesglose(
                             impuesto,
                             claveRegimen,
                             calificacionOperacion,
                             operacionExenta,
-                            tipoImpositivo
+                            tipoImpositivo,
+                            tipoRecargoEquivalencia
                     );
 
             TotalesDesglose totales =
@@ -1269,7 +1289,8 @@ public class RegistroFacturacionService {
 
             totales.sumar(
                     base,
-                    cuota
+                    cuota,
+                    cuotaRecargoEquivalencia
             );
         }
 
@@ -1291,6 +1312,9 @@ public class RegistroFacturacionService {
                 BigDecimal.ZERO;
 
         BigDecimal sumaCuotas =
+                BigDecimal.ZERO;
+
+        BigDecimal sumaRecargos =
                 BigDecimal.ZERO;
 
         short orden = 1;
@@ -1356,11 +1380,13 @@ public class RegistroFacturacionService {
             );
 
             desglose.setTipoRecargoEquivalencia(
-                    null
+                    clave.tipoRecargoEquivalencia()
             );
 
             desglose.setCuotaRecargoEquivalencia(
-                    null
+                    clave.tipoRecargoEquivalencia() == null
+                            ? null
+                            : totales.getCuotaRecargo()
             );
 
             registro.addDesglose(
@@ -1376,6 +1402,11 @@ public class RegistroFacturacionService {
                     sumaCuotas.add(
                             totales.getCuota()
                     );
+
+            sumaRecargos =
+                    sumaRecargos.add(
+                            totales.getCuotaRecargo()
+                    );
         }
 
         sumaBases =
@@ -1386,6 +1417,11 @@ public class RegistroFacturacionService {
         sumaCuotas =
                 normalizarImporte(
                         sumaCuotas
+                );
+
+        sumaRecargos =
+                normalizarImporte(
+                        sumaRecargos
                 );
 
         BigDecimal baseFactura =
@@ -1425,6 +1461,122 @@ public class RegistroFacturacionService {
                             + ")"
             );
         }
+
+        BigDecimal recargoFactura =
+                normalizarImporte(
+                        calcularCuotaRecargoFactura(
+                                factura
+                        )
+                );
+
+        if (sumaRecargos.compareTo(recargoFactura) != 0) {
+            throw error(
+                    "La suma de recargos de equivalencia de los desgloses ("
+                            + sumaRecargos
+                            + ") no coincide con la factura ("
+                            + recargoFactura
+                            + ")"
+            );
+        }
+    }
+
+    private BigDecimal normalizarRecargoEquivalencia(
+            String impuesto,
+            TratamientoFiscal tratamientoFiscal,
+            BigDecimal tipoRecargo) {
+
+        if (tipoRecargo == null) {
+            return null;
+        }
+
+        if (!"01".equals(impuesto)) {
+            throw error(
+                    "El recargo de equivalencia solo se admite con IVA"
+            );
+        }
+
+        if (tratamientoFiscal != TratamientoFiscal.S1) {
+            throw error(
+                    "El recargo de equivalencia solo se admite "
+                            + "en operaciones S1"
+            );
+        }
+
+        if (tipoRecargo.signum() < 0
+                || tipoRecargo.compareTo(
+                new BigDecimal("100")) > 0) {
+            throw error(
+                    "TipoRecargoEquivalencia debe estar entre 0 y 100"
+            );
+        }
+
+        return tipoRecargo.setScale(
+                2,
+                RoundingMode.HALF_UP
+        );
+    }
+
+    private BigDecimal normalizarCuotaRecargoEquivalencia(
+            BigDecimal tipoRecargo,
+            BigDecimal cuotaRecargo,
+            BigDecimal base) {
+
+        if (tipoRecargo == null) {
+            if (cuotaRecargo != null
+                    && cuotaRecargo.signum() != 0) {
+                throw error(
+                        "No puede existir cuota de recargo sin tipo de recargo"
+                );
+            }
+            return BigDecimal.ZERO.setScale(2);
+        }
+
+        if (cuotaRecargo == null) {
+            throw error(
+                    "Falta la cuota de recargo de equivalencia"
+            );
+        }
+
+        BigDecimal normalizada =
+                normalizarImporte(cuotaRecargo);
+
+        BigDecimal esperada =
+                base
+                        .multiply(tipoRecargo)
+                        .divide(
+                                new BigDecimal("100"),
+                                2,
+                                RoundingMode.HALF_UP
+                        );
+
+        if (normalizada.compareTo(esperada) != 0) {
+            throw error(
+                    "La cuota de recargo de equivalencia no coincide "
+                            + "con la base y el tipo de recargo"
+            );
+        }
+
+        return normalizada;
+    }
+
+    private BigDecimal calcularCuotaRecargoFactura(
+            Factura factura) {
+
+        if (factura == null || factura.getLineas() == null) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (FacturaLinea linea : factura.getLineas()) {
+            if (linea.getCuotaRecargoEquivalencia() != null) {
+                total = total.add(
+                        linea.getCuotaRecargoEquivalencia()
+                );
+            }
+        }
+
+        return total;
     }
 
     private void validarTratamientoPermitidoPorTipoFactura(
@@ -1851,7 +2003,8 @@ public class RegistroFacturacionService {
             String claveRegimen,
             String calificacionOperacion,
             String operacionExenta,
-            BigDecimal tipoImpositivo) {
+            BigDecimal tipoImpositivo,
+            BigDecimal tipoRecargoEquivalencia) {
     }
 
     private record DatosSistema(
@@ -1874,9 +2027,13 @@ public class RegistroFacturacionService {
         private BigDecimal cuota =
                 BigDecimal.ZERO;
 
+        private BigDecimal cuotaRecargo =
+                BigDecimal.ZERO;
+
         void sumar(
                 BigDecimal base,
-                BigDecimal cuota) {
+                BigDecimal cuota,
+                BigDecimal cuotaRecargo) {
 
             this.base =
                     this.base.add(
@@ -1886,6 +2043,11 @@ public class RegistroFacturacionService {
             this.cuota =
                     this.cuota.add(
                             cuota
+                    );
+
+            this.cuotaRecargo =
+                    this.cuotaRecargo.add(
+                            cuotaRecargo
                     );
         }
 
@@ -1898,6 +2060,13 @@ public class RegistroFacturacionService {
 
         BigDecimal getCuota() {
             return cuota.setScale(
+                    2,
+                    RoundingMode.HALF_UP
+            );
+        }
+
+        BigDecimal getCuotaRecargo() {
+            return cuotaRecargo.setScale(
                     2,
                     RoundingMode.HALF_UP
             );

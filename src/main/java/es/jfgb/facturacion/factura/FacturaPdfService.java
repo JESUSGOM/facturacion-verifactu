@@ -1136,6 +1136,17 @@ public class FacturaPdfService {
                     .append("%");
         }
 
+        if (linea.porcentajeRecargoEquivalencia() != null) {
+            descripcion
+                    .append(" + RE ")
+                    .append(
+                            numero(
+                                    linea.porcentajeRecargoEquivalencia()
+                            )
+                    )
+                    .append("%");
+        }
+
         TratamientoFiscal tratamiento =
                 linea.tratamientoFiscal() == null
                         ? TratamientoFiscal.S1
@@ -1220,6 +1231,20 @@ public class FacturaPdfService {
                 normal
         );
 
+        BigDecimal recargoEquivalencia =
+                calcularRecargoEquivalenciaTotal(
+                        factura
+                );
+
+        if (recargoEquivalencia.signum() != 0) {
+            agregarTotal(
+                    tabla,
+                    "Recargo equivalencia",
+                    importe(recargoEquivalencia),
+                    normal
+            );
+        }
+
         agregarTotal(
                 tabla,
                 "TOTAL",
@@ -1235,6 +1260,29 @@ public class FacturaPdfService {
 
         documento.add(
                 tabla
+        );
+    }
+
+    private BigDecimal calcularRecargoEquivalenciaTotal(
+            FacturaResponse factura) {
+
+        if (factura.lineas() == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (FacturaLineaResponse linea : factura.lineas()) {
+            if (linea.cuotaRecargoEquivalencia() != null) {
+                total = total.add(
+                        linea.cuotaRecargoEquivalencia()
+                );
+            }
+        }
+
+        return total.setScale(
+                2,
+                RoundingMode.HALF_UP
         );
     }
 

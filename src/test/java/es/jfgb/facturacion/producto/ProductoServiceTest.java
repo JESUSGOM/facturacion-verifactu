@@ -406,6 +406,82 @@ class ProductoServiceTest {
     }
 
     @Test
+    void crearConservaRecargoEquivalenciaIVA() {
+
+        Empresa empresa = empresa(true);
+
+        ProductoRequest request =
+                request(
+                        "RE-01",
+                        "Producto con recargo"
+                );
+
+        request.setTipoImpuesto(
+                TipoImpuesto.IVA
+        );
+
+        request.setPorcentajeImpuesto(
+                new BigDecimal("21.00")
+        );
+
+        request.setPorcentajeRecargoEquivalencia(
+                new BigDecimal("5.20")
+        );
+
+        when(empresaRepository.findById(1L))
+                .thenReturn(Optional.of(empresa));
+
+        when(productoRepository.saveAndFlush(any(Producto.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductoResponse response =
+                service.crear(1L, request);
+
+        assertEquals(
+                0,
+                response.porcentajeRecargoEquivalencia()
+                        .compareTo(new BigDecimal("5.20"))
+        );
+    }
+
+    @Test
+    void crearRechazaRecargoEquivalenciaEnIGIC() {
+
+        Empresa empresa = empresa(true);
+
+        ProductoRequest request =
+                request(
+                        "RE-IGIC",
+                        "Producto IGIC con recargo incorrecto"
+                );
+
+        request.setTipoImpuesto(
+                TipoImpuesto.IGIC
+        );
+
+        request.setPorcentajeRecargoEquivalencia(
+                new BigDecimal("5.20")
+        );
+
+        when(empresaRepository.findById(1L))
+                .thenReturn(Optional.of(empresa));
+
+        ResponseStatusException ex =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> service.crear(1L, request)
+                );
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                ex.getStatusCode()
+        );
+
+        verify(productoRepository, never())
+                .saveAndFlush(any());
+    }
+
+    @Test
     void crearRechazaEmpresaInactiva() {
 
         Empresa empresa =

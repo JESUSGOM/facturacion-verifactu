@@ -115,6 +115,20 @@ class FacturaPdfTratamientoFiscalTest {
                 ),
                 texto
         );
+
+        assertTrue(
+                texto.contains(
+                        "IVA 21% + RE 5.2%"
+                ),
+                texto
+        );
+
+        assertTrue(
+                texto.contains(
+                        "Recargo equivalencia"
+                ),
+                texto
+        );
     }
 
     private FacturaResponse respuesta() {
@@ -136,9 +150,9 @@ class FacturaPdfTratamientoFiscalTest {
 
                 "Factura con tratamientos fiscales",
 
-                new BigDecimal("400.00"),
-                new BigDecimal("7.00"),
-                new BigDecimal("407.00"),
+                new BigDecimal("500.00"),
+                new BigDecimal("28.00"),
+                new BigDecimal("533.20"),
 
                 "12345678Z",
                 "Cliente de Prueba",
@@ -197,7 +211,8 @@ class FacturaPdfTratamientoFiscalTest {
                                 "0.00",
                                 "100.00",
                                 4
-                        )
+                        ),
+                        lineaRecargo()
                 )
         );
     }
@@ -226,6 +241,28 @@ class FacturaPdfTratamientoFiscalTest {
                 new BigDecimal(cuota),
                 new BigDecimal(total),
                 orden
+        );
+    }
+
+    private FacturaLineaResponse lineaRecargo() {
+
+        return new FacturaLineaResponse(
+                5L,
+                5L,
+                "Operacion con recargo",
+                BigDecimal.ONE,
+                new BigDecimal("100.00"),
+                1,
+                TipoImpuesto.IVA,
+                TratamientoFiscal.S1,
+                "01",
+                new BigDecimal("21.00"),
+                new BigDecimal("100.00"),
+                new BigDecimal("21.00"),
+                new BigDecimal("5.20"),
+                new BigDecimal("5.20"),
+                new BigDecimal("126.20"),
+                5
         );
     }
 

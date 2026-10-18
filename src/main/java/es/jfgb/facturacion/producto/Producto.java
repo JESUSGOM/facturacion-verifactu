@@ -57,6 +57,13 @@ public class Producto {
     private String claveRegimen;
 
     @Column(
+            name = "porcentaje_recargo_equivalencia",
+            precision = 5,
+            scale = 2
+    )
+    private BigDecimal porcentajeRecargoEquivalencia;
+
+    @Column(
             name = "porcentaje_impuesto",
             nullable = false,
             precision = 5,
@@ -161,6 +168,16 @@ public class Producto {
 
     public void setClaveRegimen(String claveRegimen) {
         this.claveRegimen = claveRegimen;
+    }
+
+    public BigDecimal getPorcentajeRecargoEquivalencia() {
+        return porcentajeRecargoEquivalencia;
+    }
+
+    public void setPorcentajeRecargoEquivalencia(
+            BigDecimal porcentajeRecargoEquivalencia) {
+        this.porcentajeRecargoEquivalencia =
+                porcentajeRecargoEquivalencia;
     }
 
     public BigDecimal getPorcentajeImpuesto() {

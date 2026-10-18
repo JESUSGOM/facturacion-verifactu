@@ -756,6 +756,14 @@ public class FacturaService {
                                                     + originalId
                                     ));
 
+            if (tieneRecargoEquivalencia(original)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Las facturas rectificativas con recargo de equivalencia "
+                                + "se habilitaran en un bloque especifico"
+                );
+            }
+
             if (original.getEstado()
                     != EstadoFactura.EMITIDA) {
 
@@ -2000,6 +2008,13 @@ public class FacturaService {
                     producto.getPorcentajeImpuesto()
             );
 
+            BigDecimal porcentajeRecargo =
+                    normalizarRecargoEquivalencia(
+                            producto.getTipoImpuesto(),
+                            tratamientoFiscal,
+                            producto.getPorcentajeRecargoEquivalencia()
+                    );
+
             validarTratamientoPermitidoPorTipoFactura(
                     tratamientoFiscal,
                     TipoFactura.F2
@@ -2026,10 +2041,19 @@ public class FacturaService {
                                     RoundingMode.HALF_UP
                             );
 
+            BigDecimal cuotaRecargo =
+                    calcularCuotaRecargoEquivalencia(
+                            base,
+                            porcentajeRecargo
+                    );
+
             BigDecimal totalLinea =
                     base
                             .add(
                                     cuota
+                            )
+                            .add(
+                                    cuotaRecargo
                             )
                             .setScale(
                                     2,
@@ -2078,12 +2102,22 @@ public class FacturaService {
                     producto.getPorcentajeImpuesto()
             );
 
+            linea.setPorcentajeRecargoEquivalencia(
+                    porcentajeRecargo
+            );
+
             linea.setBaseImponible(
                     base
             );
 
             linea.setCuotaImpuesto(
                     cuota
+            );
+
+            linea.setCuotaRecargoEquivalencia(
+                    porcentajeRecargo == null
+                            ? null
+                            : cuotaRecargo
             );
 
             linea.setTotal(
@@ -2327,6 +2361,13 @@ public class FacturaService {
                     producto.getPorcentajeImpuesto()
             );
 
+            BigDecimal porcentajeRecargo =
+                    normalizarRecargoEquivalencia(
+                            producto.getTipoImpuesto(),
+                            tratamientoFiscal,
+                            producto.getPorcentajeRecargoEquivalencia()
+                    );
+
             BigDecimal base =
                     cantidad
                             .multiply(
@@ -2349,10 +2390,19 @@ public class FacturaService {
                                     RoundingMode.HALF_UP
                             );
 
+            BigDecimal cuotaRecargo =
+                    calcularCuotaRecargoEquivalencia(
+                            base,
+                            porcentajeRecargo
+                    );
+
             BigDecimal totalLinea =
                     base
                             .add(
                                     cuota
+                            )
+                            .add(
+                                    cuotaRecargo
                             )
                             .setScale(
                                     2,
@@ -2406,12 +2456,22 @@ public class FacturaService {
                     producto.getPorcentajeImpuesto()
             );
 
+            linea.setPorcentajeRecargoEquivalencia(
+                    porcentajeRecargo
+            );
+
             linea.setBaseImponible(
                     base
             );
 
             linea.setCuotaImpuesto(
                     cuota
+            );
+
+            linea.setCuotaRecargoEquivalencia(
+                    porcentajeRecargo == null
+                            ? null
+                            : cuotaRecargo
             );
 
             linea.setTotal(
@@ -2832,6 +2892,77 @@ public class FacturaService {
         return normalizada;
     }
 
+    private BigDecimal normalizarRecargoEquivalencia(
+            TipoImpuesto tipoImpuesto,
+            TratamientoFiscal tratamientoFiscal,
+            BigDecimal porcentajeRecargo) {
+
+        if (porcentajeRecargo == null) {
+            return null;
+        }
+
+        if (porcentajeRecargo.signum() < 0
+                || porcentajeRecargo.compareTo(
+                new BigDecimal("100")) > 0) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El porcentaje de recargo de equivalencia "
+                            + "debe estar entre 0 y 100"
+            );
+        }
+
+        if (tipoImpuesto != TipoImpuesto.IVA) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El recargo de equivalencia solo se admite con IVA"
+            );
+        }
+
+        if (tratamientoFiscal != TratamientoFiscal.S1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El recargo de equivalencia solo se admite "
+                            + "en operaciones sujetas y no exentas S1"
+            );
+        }
+
+        return porcentajeRecargo.setScale(
+                2,
+                RoundingMode.HALF_UP
+        );
+    }
+
+    private BigDecimal calcularCuotaRecargoEquivalencia(
+            BigDecimal base,
+            BigDecimal porcentajeRecargo) {
+
+        if (porcentajeRecargo == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+
+        return base
+                .multiply(porcentajeRecargo)
+                .divide(
+                        new BigDecimal("100"),
+                        2,
+                        RoundingMode.HALF_UP
+                );
+    }
+
+    private boolean tieneRecargoEquivalencia(
+            Factura factura) {
+
+        if (factura == null || factura.getLineas() == null) {
+            return false;
+        }
+
+        return factura.getLineas().stream()
+                .anyMatch(linea ->
+                        linea.getPorcentajeRecargoEquivalencia() != null
+                                || linea.getCuotaRecargoEquivalencia() != null);
+    }
+
     private TratamientoFiscal normalizarTratamientoFiscal(
             TratamientoFiscal tratamientoFiscal) {
 
@@ -2927,6 +3058,8 @@ public class FacturaService {
                 linea.getPorcentajeImpuesto(),
                 linea.getBaseImponible(),
                 linea.getCuotaImpuesto(),
+                linea.getPorcentajeRecargoEquivalencia(),
+                linea.getCuotaRecargoEquivalencia(),
                 linea.getTotal(),
                 linea.getOrden()
         );

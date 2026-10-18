@@ -17,6 +17,7 @@ public record ProductoResponse(
         TipoImpuesto tipoImpuesto,
         TratamientoFiscal tratamientoFiscal,
         String claveRegimen,
+        BigDecimal porcentajeRecargoEquivalencia,
         BigDecimal porcentajeImpuesto,
         boolean activo,
         Instant fechaCreacion,

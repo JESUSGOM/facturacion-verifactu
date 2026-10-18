@@ -1341,6 +1341,77 @@ factura.setCliente(
         );
     }
 
+    @Test
+    void modificarBorradorCalculaRecargoEquivalenciaIVA() {
+
+        Factura factura = borradorBase();
+
+        Cliente cliente = clienteActivo("Cliente RE");
+        cliente.setNif("11111111H");
+
+        SerieFacturacion serie = serieActiva("RE");
+
+        Producto producto =
+                producto(
+                        "Producto con recargo",
+                        "100.00",
+                        "21.00",
+                        true
+                );
+
+        producto.setTipoImpuesto(TipoImpuesto.IVA);
+        producto.setPorcentajeRecargoEquivalencia(
+                new BigDecimal("5.20")
+        );
+
+        when(facturaRepository.findConBloqueo(1L, 100L))
+                .thenReturn(Optional.of(factura));
+        when(clienteRepository.findByIdAndEmpresa_Id(10L, 1L))
+                .thenReturn(Optional.of(cliente));
+        when(serieRepository.findByIdAndEmpresa_Id(20L, 1L))
+                .thenReturn(Optional.of(serie));
+        when(productoRepository.findByIdAndEmpresa_Id(30L, 1L))
+                .thenReturn(Optional.of(producto));
+        when(facturaRepository.saveAndFlush(factura))
+                .thenReturn(factura);
+
+        FacturaResponse response =
+                service.modificarBorrador(
+                        1L,
+                        100L,
+                        request(10L, 20L, 30L, "1.0000")
+                );
+
+        FacturaLinea linea = factura.getLineas().getFirst();
+
+        assertEquals(
+                0,
+                linea.getCuotaImpuesto()
+                        .compareTo(new BigDecimal("21.00"))
+        );
+        assertEquals(
+                0,
+                linea.getPorcentajeRecargoEquivalencia()
+                        .compareTo(new BigDecimal("5.20"))
+        );
+        assertEquals(
+                0,
+                linea.getCuotaRecargoEquivalencia()
+                        .compareTo(new BigDecimal("5.20"))
+        );
+        assertEquals(
+                0,
+                factura.getTotal()
+                        .compareTo(new BigDecimal("126.20"))
+        );
+        assertEquals(
+                0,
+                response.lineas().getFirst()
+                        .cuotaRecargoEquivalencia()
+                        .compareTo(new BigDecimal("5.20"))
+        );
+    }
+
     private Factura borradorBase() {
 
         Factura factura =

@@ -58,11 +58,17 @@ public class FacturaLinea {
     @Column(name = "porcentaje_impuesto", nullable = false, precision = 5, scale = 2)
     private BigDecimal porcentajeImpuesto;
 
+    @Column(name = "porcentaje_recargo_equivalencia", precision = 5, scale = 2)
+    private BigDecimal porcentajeRecargoEquivalencia;
+
     @Column(name = "base_imponible", nullable = false, precision = 15, scale = 2)
     private BigDecimal baseImponible;
 
     @Column(name = "cuota_impuesto", nullable = false, precision = 15, scale = 2)
     private BigDecimal cuotaImpuesto;
+
+    @Column(name = "cuota_recargo_equivalencia", precision = 15, scale = 2)
+    private BigDecimal cuotaRecargoEquivalencia;
 
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal total;
@@ -158,6 +164,16 @@ public class FacturaLinea {
         this.porcentajeImpuesto = porcentajeImpuesto;
     }
 
+    public BigDecimal getPorcentajeRecargoEquivalencia() {
+        return porcentajeRecargoEquivalencia;
+    }
+
+    public void setPorcentajeRecargoEquivalencia(
+            BigDecimal porcentajeRecargoEquivalencia) {
+        this.porcentajeRecargoEquivalencia =
+                porcentajeRecargoEquivalencia;
+    }
+
     public BigDecimal getBaseImponible() {
         return baseImponible;
     }
@@ -172,6 +188,16 @@ public class FacturaLinea {
 
     public void setCuotaImpuesto(BigDecimal cuotaImpuesto) {
         this.cuotaImpuesto = cuotaImpuesto;
+    }
+
+    public BigDecimal getCuotaRecargoEquivalencia() {
+        return cuotaRecargoEquivalencia;
+    }
+
+    public void setCuotaRecargoEquivalencia(
+            BigDecimal cuotaRecargoEquivalencia) {
+        this.cuotaRecargoEquivalencia =
+                cuotaRecargoEquivalencia;
     }
 
     public BigDecimal getTotal() {

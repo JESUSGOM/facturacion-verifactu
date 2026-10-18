@@ -291,6 +291,14 @@ public class ProductoService {
                 )
         );
 
+        producto.setPorcentajeRecargoEquivalencia(
+                normalizarRecargoEquivalencia(
+                        request.getTipoImpuesto(),
+                        tratamientoFiscal,
+                        request.getPorcentajeRecargoEquivalencia()
+                )
+        );
+
         producto.setPorcentajeImpuesto(
                 request.getPorcentajeImpuesto()
         );
@@ -357,6 +365,50 @@ public class ProductoService {
         return normalizada;
     }
 
+    private java.math.BigDecimal normalizarRecargoEquivalencia(
+            es.jfgb.facturacion.empresa.TipoImpuesto tipoImpuesto,
+            TratamientoFiscal tratamientoFiscal,
+            java.math.BigDecimal porcentajeRecargo) {
+
+        if (porcentajeRecargo == null) {
+            return null;
+        }
+
+        if (porcentajeRecargo.signum() < 0
+                || porcentajeRecargo.compareTo(
+                new java.math.BigDecimal("100")) > 0) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El porcentaje de recargo de equivalencia "
+                            + "debe estar entre 0 y 100"
+            );
+        }
+
+        if (tipoImpuesto
+                != es.jfgb.facturacion.empresa.TipoImpuesto.IVA) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El recargo de equivalencia solo se admite con IVA"
+            );
+        }
+
+        if (tratamientoFiscal != TratamientoFiscal.S1) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El recargo de equivalencia solo se admite "
+                            + "en operaciones sujetas y no exentas S1"
+            );
+        }
+
+        return porcentajeRecargo.setScale(
+                2,
+                java.math.RoundingMode.HALF_UP
+        );
+    }
+
     private String normalizarCodigo(
             String codigo) {
 
@@ -383,6 +435,7 @@ public class ProductoService {
                 producto.getTipoImpuesto(),
                 producto.getTratamientoFiscal(),
                 producto.getClaveRegimen(),
+                producto.getPorcentajeRecargoEquivalencia(),
                 producto.getPorcentajeImpuesto(),
                 producto.isActivo(),
                 producto.getFechaCreacion(),
