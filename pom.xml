@@ -218,7 +218,36 @@
 
             </plugin>
 
-        </plugins>
+                <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <version>3.5.6</version>
+
+            <configuration>
+                <includes>
+                    <include>**/ServicioReconciliacionVerifactuPersistenciaIT.java</include>
+                    <include>**/ErroresEnvioVerifactuPersistenciaIT.java</include>
+                    <include>**/EstadosResultadoVerifactuPersistenciaIT.java</include>
+                    <include>**/RecuperacionEnvioVerifactuPersistenciaIT.java</include>
+                    <include>**/RegistroFacturacionPersistenciaIT.java</include>
+                    <include>**/ServicioEnvioVerifactuPersistenciaIT.java</include>
+                    <include>**/ServicioEnvioVerifactuTransaccionesIT.java</include>
+                    <include>**/VerifactuEnvioBloqueadoPorDefectoIT.java</include>
+                </includes>
+            </configuration>
+
+            <executions>
+                <execution>
+                    <id>integration-tests-locales-seguros</id>
+
+                    <goals>
+                        <goal>integration-test</goal>
+                        <goal>verify</goal>
+                    </goals>
+                </execution>
+            </executions>
+        </plugin>
+</plugins>
     </build>
 
 </project>
