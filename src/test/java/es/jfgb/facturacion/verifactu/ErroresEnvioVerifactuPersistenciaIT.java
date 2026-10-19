@@ -649,6 +649,10 @@ class ErroresEnvioVerifactuPersistenciaIT {
                 TipoImpuesto.IGIC
         );
 
+        linea.setClaveRegimen(
+                "01"
+        );
+
         linea.setPorcentajeImpuesto(
                 new BigDecimal("7.00")
         );
