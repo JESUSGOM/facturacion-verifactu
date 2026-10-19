@@ -1,5 +1,7 @@
 package es.jfgb.facturacion.verifactu;
 
+import es.jfgb.facturacion.factura.TipoRectificativa;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,6 +22,11 @@ public record RegistroFacturacionResponse(
 
         LocalDate fechaExpedicion,
         String tipoFactura,
+
+        TipoRectificativa tipoRectificativa,
+        BigDecimal baseRectificada,
+        BigDecimal cuotaRectificada,
+        BigDecimal cuotaRecargoRectificada,
 
         BigDecimal cuotaTotal,
         BigDecimal importeTotal,
