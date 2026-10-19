@@ -1597,11 +1597,22 @@ public class FacturaService {
     public List<FacturaResponse> listarSustituibles(
             Long empresaId) {
 
+        comprobarEmpresa(
+                empresaId
+        );
+
+        /*
+         * Un borrador F3 no reserva una F2.
+         *
+         * Solo se excluyen las F2 que ya han sido sustituidas
+         * por una F3 efectivamente EMITIDA.
+         */
         return facturaRepository
-                .findAllByEmpresa_IdAndEstadoAndTipoFacturaOrderByIdDesc(
+                .findSustituiblesSinSustitucionEmitida(
                         empresaId,
                         EstadoFactura.EMITIDA,
-                        TipoFactura.F2
+                        TipoFactura.F2,
+                        EstadoFactura.EMITIDA
                 )
                 .stream()
                 .map(
@@ -1744,6 +1755,13 @@ public class FacturaService {
             );
         }
 
+        /*
+         * Ultimo control antes de consumir numeracion.
+         */
+        comprobarSustitucionesF3DisponiblesParaEmision(
+                factura,
+                empresaId
+        );
         long siguienteNumero =
                 serie.getUltimoNumero() + 1L;
 
@@ -2224,6 +2242,100 @@ public class FacturaService {
                 )
         );
     }
+    /**
+     * Garantiza en el ultimo momento que una F2 no haya sido
+     * sustituida previamente por otra F3 emitida.
+     *
+     * Los borradores no reservan facturas simplificadas.
+     * La proteccion definitiva se realiza durante la emision.
+     */
+    private void comprobarSustitucionesF3DisponiblesParaEmision(
+            Factura factura,
+            Long empresaId) {
+
+        if (factura.getTipoFactura() != TipoFactura.F3) {
+            return;
+        }
+
+        java.util.List<Long> ids =
+                new java.util.ArrayList<>();
+
+        for (FacturaSustituida relacion
+                : factura.getFacturasSustituidas()) {
+
+            if (relacion == null
+                    || relacion.getFacturaSustituida() == null
+                    || relacion.getFacturaSustituida().getId() == null) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "La factura F3 contiene una referencia "
+                                + "de sustitucion incompleta"
+                );
+            }
+
+            ids.add(
+                    relacion.getFacturaSustituida().getId()
+            );
+        }
+
+        /*
+         * Orden estable para evitar bloqueos cruzados si
+         * varias F3 incluyen las mismas F2 en distinto orden.
+         */
+        ids.sort(
+                Long::compareTo
+        );
+
+        for (Long facturaSustituidaId : ids) {
+
+            Factura original =
+                    facturaRepository
+                            .findConBloqueo(
+                                    empresaId,
+                                    facturaSustituidaId
+                            )
+                            .orElseThrow(() ->
+                                    new ResponseStatusException(
+                                            HttpStatus.NOT_FOUND,
+                                            "Factura F2 sustituida "
+                                                    + "no encontrada"
+                                    ));
+
+            if (original.getTipoFactura() != TipoFactura.F2
+                    || original.getEstado()
+                    != EstadoFactura.EMITIDA) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "La factura F2 "
+                                + facturaSustituidaId
+                                + " ya no esta disponible "
+                                + "para sustitucion"
+                );
+            }
+
+            List<Factura> sustitucionesEmitidas =
+                    facturaRepository
+                            .findSustitutivasEnEstadoConBloqueo(
+                                    empresaId,
+                                    facturaSustituidaId,
+                                    EstadoFactura.EMITIDA
+                            );
+
+            if (!sustitucionesEmitidas.isEmpty()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "La factura F2 "
+                                + facturaSustituidaId
+                                + " ya ha sido sustituida "
+                                + "por una factura F3 emitida"
+                );
+            }
+        }
+    }
+
     private void aplicarFacturasSustituidas(
             Factura factura,
             Long empresaId,

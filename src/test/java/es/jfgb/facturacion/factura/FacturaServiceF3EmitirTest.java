@@ -345,6 +345,32 @@ class FacturaServiceF3EmitirTest {
                 )
         );
 
+        /*
+         * Durante la emision F3 se vuelve a bloquear la F2
+         * y se comprueba que ninguna F3 emitida la haya usado.
+         */
+        when(
+                facturaRepository.findConBloqueo(
+                        1L,
+                        25L
+                )
+        ).thenReturn(
+                Optional.of(
+                        original
+                )
+        );
+
+        when(
+                facturaRepository
+                        .findSustitutivasEnEstadoConBloqueo(
+                                1L,
+                                25L,
+                                EstadoFactura.EMITIDA
+                        )
+        ).thenReturn(
+                java.util.List.of()
+        );
+
         when(
                 serieRepository.findConBloqueo(
                         3L,

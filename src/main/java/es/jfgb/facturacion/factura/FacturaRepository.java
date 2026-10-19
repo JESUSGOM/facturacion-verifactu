@@ -22,6 +22,47 @@ public interface FacturaRepository
             TipoFactura tipoFactura
     );
 
+    @Query("""
+            SELECT f
+            FROM Factura f
+            WHERE f.empresa.id = :empresaId
+              AND f.estado = :estadoFactura
+              AND f.tipoFactura = :tipoFactura
+              AND NOT EXISTS (
+                    SELECT fs.id
+                    FROM FacturaSustituida fs
+                    WHERE fs.facturaSustituida = f
+                      AND fs.facturaSustitutiva.estado = :estadoSustitutiva
+              )
+            ORDER BY f.id DESC
+            """)
+    List<Factura> findSustituiblesSinSustitucionEmitida(
+            @Param("empresaId") Long empresaId,
+            @Param("estadoFactura") EstadoFactura estadoFactura,
+            @Param("tipoFactura") TipoFactura tipoFactura,
+            @Param("estadoSustitutiva") EstadoFactura estadoSustitutiva
+    );
+
+    /*
+     * Se usa un bloqueo de lectura junto con el bloqueo
+     * pesimista de la F2 original durante la emision.
+     *
+     * De esta forma dos F3 concurrentes no pueden terminar
+     * sustituyendo fiscalmente la misma F2.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("""
+            SELECT fs.facturaSustitutiva
+            FROM FacturaSustituida fs
+            WHERE fs.facturaSustituida.id = :facturaSustituidaId
+              AND fs.facturaSustitutiva.empresa.id = :empresaId
+              AND fs.facturaSustitutiva.estado = :estadoSustitutiva
+            """)
+    List<Factura> findSustitutivasEnEstadoConBloqueo(
+            @Param("empresaId") Long empresaId,
+            @Param("facturaSustituidaId") Long facturaSustituidaId,
+            @Param("estadoSustitutiva") EstadoFactura estadoSustitutiva
+    );
     Optional<Factura> findByIdAndEmpresa_Id(
             Long id,
             Long empresaId
