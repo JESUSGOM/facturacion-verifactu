@@ -23,6 +23,12 @@ public record RegistroFacturacionResponse(
         LocalDate fechaExpedicion,
         String tipoFactura,
 
+        String destinatarioNombre,
+        String destinatarioNif,
+        String destinatarioCodigoPais,
+        String destinatarioTipoIdentificacion,
+        String destinatarioIdOtro,
+
         TipoRectificativa tipoRectificativa,
         BigDecimal baseRectificada,
         BigDecimal cuotaRectificada,

@@ -2007,6 +2007,12 @@ public class RegistroFacturacionService {
                 registro.getFechaExpedicion(),
                 registro.getTipoFactura(),
 
+                registro.getDestinatarioNombre(),
+                registro.getDestinatarioNif(),
+                registro.getDestinatarioCodigoPais(),
+                registro.getDestinatarioTipoIdentificacion(),
+                registro.getDestinatarioIdOtro(),
+
                 registro.getTipoRectificativa(),
                 registro.getBaseRectificada(),
                 registro.getCuotaRectificada(),
