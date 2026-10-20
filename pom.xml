@@ -224,7 +224,9 @@
             <version>3.5.6</version>
 
             <configuration>
+                <runOrder>alphabetical</runOrder>
                 <includes>
+                    <include>**/AaaVerifactuBdBaselineIT.java</include>
                     <include>**/ServicioReconciliacionVerifactuPersistenciaIT.java</include>
                     <include>**/ErroresEnvioVerifactuPersistenciaIT.java</include>
                     <include>**/EstadosResultadoVerifactuPersistenciaIT.java</include>
@@ -233,6 +235,7 @@
                     <include>**/ServicioEnvioVerifactuPersistenciaIT.java</include>
                     <include>**/ServicioEnvioVerifactuTransaccionesIT.java</include>
                     <include>**/VerifactuEnvioBloqueadoPorDefectoIT.java</include>
+                    <include>**/ZzzVerifactuBdSinCambiosIT.java</include>
                 </includes>
             </configuration>
 
