@@ -26,6 +26,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(SpringExtension.class)
@@ -34,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(
         properties = {
                 "GOMBETH_HTTP_USER=operador",
-                "GOMBETH_HTTP_PASSWORD=PasswordDePrueba"
+                "GOMBETH_HTTP_PASSWORD=PasswordDePrueba",
+                "gombeth.cors.allowed-origins=https://factura.example"
         }
 )
 @ContextConfiguration(
@@ -158,6 +161,37 @@ class ProdHttpSecurityConfigurationHttpTest {
                 );
     }
 
+    @Test
+    void preflightCorsDesdeOrigenPermitidoDevuelve200()
+            throws Exception {
+
+        mockMvc.perform(
+                        options(
+                                "/api/prueba"
+                        )
+                                .header(
+                                        HttpHeaders.ORIGIN,
+                                        "https://factura.example"
+                                )
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD,
+                                        "GET"
+                                )
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                        "Authorization"
+                                )
+                )
+                .andExpect(
+                        status().isOk()
+                )
+                .andExpect(
+                        header().string(
+                                HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
+                                "https://factura.example"
+                        )
+                );
+    }
     private static String basic(
             String usuario,
             String password) {
