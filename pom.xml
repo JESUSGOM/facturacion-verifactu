@@ -223,31 +223,83 @@
             <artifactId>maven-failsafe-plugin</artifactId>
             <version>3.5.6</version>
 
-            <configuration>
-                <runOrder>alphabetical</runOrder>
-                <includes>
-                    <include>**/AaaVerifactuBdBaselineIT.java</include>
-                    <include>**/ServicioReconciliacionVerifactuPersistenciaIT.java</include>
-                    <include>**/ErroresEnvioVerifactuPersistenciaIT.java</include>
-                    <include>**/EstadosResultadoVerifactuPersistenciaIT.java</include>
-                    <include>**/RecuperacionEnvioVerifactuPersistenciaIT.java</include>
-                    <include>**/RegistroFacturacionPersistenciaIT.java</include>
-                    <include>**/ServicioEnvioVerifactuPersistenciaIT.java</include>
-                    <include>**/ServicioEnvioVerifactuTransaccionesIT.java</include>
-                    <include>**/VerifactuEnvioBloqueadoPorDefectoIT.java</include>
-                    <include>**/ZzzVerifactuBdSinCambiosIT.java</include>
-                </includes>
-            </configuration>
-
             <executions>
+                <!-- Neutraliza la ejecución heredada del parent -->
                 <execution>
-                    <id>integration-tests-locales-seguros</id>
+                    <id>default</id>
+                    <phase>none</phase>
+                    <configuration>
+                        <skip>true</skip>
+                    </configuration>
+                </execution>
+
+
+                <!-- Snapshot ANTES de todos los IT -->
+                <execution>
+                    <id>bd-baseline-antes-it</id>
+                    <phase>pre-integration-test</phase>
 
                     <goals>
                         <goal>integration-test</goal>
                         <goal>verify</goal>
                     </goals>
+
+                    <configuration>
+                        <summaryFile>${project.build.directory}/failsafe-reports/failsafe-summary-baseline.xml</summaryFile>
+
+                        <includes>
+                            <include>**/AaaVerifactuBdBaselineIT.java</include>
+                        </includes>
+                    </configuration>
                 </execution>
+
+
+                <!-- Ocho IT locales seguros -->
+                <execution>
+                    <id>integration-tests-locales-seguros</id>
+                    <phase>integration-test</phase>
+
+                    <goals>
+                        <goal>integration-test</goal>
+                        <goal>verify</goal>
+                    </goals>
+
+                    <configuration>
+                        <summaryFile>${project.build.directory}/failsafe-reports/failsafe-summary-locales.xml</summaryFile>
+
+                        <includes>
+                            <include>**/ServicioReconciliacionVerifactuPersistenciaIT.java</include>
+                            <include>**/ErroresEnvioVerifactuPersistenciaIT.java</include>
+                            <include>**/EstadosResultadoVerifactuPersistenciaIT.java</include>
+                            <include>**/RecuperacionEnvioVerifactuPersistenciaIT.java</include>
+                            <include>**/RegistroFacturacionPersistenciaIT.java</include>
+                            <include>**/ServicioEnvioVerifactuPersistenciaIT.java</include>
+                            <include>**/ServicioEnvioVerifactuTransaccionesIT.java</include>
+                            <include>**/VerifactuEnvioBloqueadoPorDefectoIT.java</include>
+                        </includes>
+                    </configuration>
+                </execution>
+
+
+                <!-- Snapshot DESPUES de todos los IT -->
+                <execution>
+                    <id>bd-guardia-despues-it</id>
+                    <phase>post-integration-test</phase>
+
+                    <goals>
+                        <goal>integration-test</goal>
+                        <goal>verify</goal>
+                    </goals>
+
+                    <configuration>
+                        <summaryFile>${project.build.directory}/failsafe-reports/failsafe-summary-guardia.xml</summaryFile>
+
+                        <includes>
+                            <include>**/ZzzVerifactuBdSinCambiosIT.java</include>
+                        </includes>
+                    </configuration>
+                </execution>
+
             </executions>
         </plugin>
 </plugins>
