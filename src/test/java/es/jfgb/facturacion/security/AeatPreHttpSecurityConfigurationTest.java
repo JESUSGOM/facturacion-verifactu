@@ -140,7 +140,8 @@ class AeatPreHttpSecurityConfigurationTest {
 
         assertArrayEquals(
                 new String[]{
-                        "!aeat-pre | dev"
+                        "dev",
+                        "!prod & !aeat-pre"
                 },
                 profile.value()
         );

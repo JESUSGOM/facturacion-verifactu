@@ -17,7 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * definitiva de produccion.
  */
 @Configuration
-@Profile("!aeat-pre | dev")
+@Profile({"dev", "!prod & !aeat-pre"})
 public class LocalHttpSecurityConfiguration {
 
     @Bean
