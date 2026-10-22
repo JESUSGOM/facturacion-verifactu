@@ -15,19 +15,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.io.StringReader;
-import java.net.URL;
 
 @Component
 public class AeatXmlSchemaValidator {
 
+    private static final String XSD_DIRECTORIO =
+            "aeat/verifactu/wsdl/";
+
     private static final String XSD_PRINCIPAL =
-            "aeat/verifactu/wsdl/SuministroLR.xsd";
-
-    private static final String XSD_XMLDSIG =
-            "aeat/verifactu/wsdl/xmldsig-core-schema.xsd";
-
-    private static final String NAMESPACE_XMLDSIG =
-            "http://www.w3.org/2000/09/xmldsig#";
+            XSD_DIRECTORIO
+                    + "SuministroLR.xsd";
 
     private final Schema schema;
 
@@ -41,7 +38,7 @@ public class AeatXmlSchemaValidator {
      * Valida el XML contra SuministroLR.xsd
      * y todos sus esquemas relacionados.
      *
-     * No realiza ninguna comunicación con AEAT
+     * No realiza ninguna comunicacion con AEAT
      * ni con otros servidores externos.
      */
     public void validar(
@@ -52,7 +49,7 @@ public class AeatXmlSchemaValidator {
 
             throw new IllegalArgumentException(
                     "El XML VERI*FACTU "
-                            + "no puede estar vacío"
+                            + "no puede estar vacio"
             );
         }
 
@@ -62,7 +59,7 @@ public class AeatXmlSchemaValidator {
                     schema.newValidator();
 
             /*
-             * Bloqueamos cualquier DTD externo.
+             * No se permite ningun DTD externo.
              */
             validator.setProperty(
                     XMLConstants.ACCESS_EXTERNAL_DTD,
@@ -70,15 +67,16 @@ public class AeatXmlSchemaValidator {
             );
 
             /*
-             * No permitimos que la validación
-             * descargue esquemas por HTTP/HTTPS.
+             * Tampoco se permite ningun esquema
+             * externo.
              *
-             * Los esquemas relacionados deben
-             * resolverse localmente.
+             * Todos los XSD necesarios ya quedaron
+             * resueltos desde classpath al construir
+             * Schema.
              */
             validator.setProperty(
                     XMLConstants.ACCESS_EXTERNAL_SCHEMA,
-                    "file,jar"
+                    ""
             );
 
             validator.validate(
@@ -110,61 +108,69 @@ public class AeatXmlSchemaValidator {
 
     private Schema cargarSchema() {
 
+        SchemaFactory factory =
+                SchemaFactory.newInstance(
+                        XMLConstants
+                                .W3C_XML_SCHEMA_NS_URI
+                );
+
         try {
 
-            ClassPathResource recurso =
-                    new ClassPathResource(
-                            XSD_PRINCIPAL
-                    );
-
-            URL url =
-                    recurso.getURL();
-
-            SchemaFactory factory =
-                    SchemaFactory.newInstance(
-                            XMLConstants
-                                    .W3C_XML_SCHEMA_NS_URI
-                    );
-
             /*
-             * Seguridad:
-             *
-             * no se permite descargar DTD.
+             * Se impide por completo el acceso
+             * externo durante la carga del esquema.
              */
             factory.setProperty(
                     XMLConstants.ACCESS_EXTERNAL_DTD,
                     ""
             );
 
-            /*
-             * Tampoco se permite cargar esquemas
-             * remotos por HTTP/HTTPS.
-             *
-             * Sí permitimos file y jar porque los
-             * XSD de AEAT están empaquetados
-             * dentro de nuestra aplicación.
-             */
             factory.setProperty(
                     XMLConstants.ACCESS_EXTERNAL_SCHEMA,
-                    "file,jar"
+                    ""
             );
 
             /*
-             * SuministroInformacion.xsd contiene
-             * originalmente una referencia HTTP a:
+             * Todos los xs:import / xs:include
+             * se resuelven contra copias locales
+             * empaquetadas en classpath.
              *
-             * xmldsig-core-schema.xsd
-             *
-             * La interceptamos y la resolvemos
-             * mediante nuestra copia local.
+             * Esto funciona tanto desde target/classes
+             * como desde un JAR ejecutable Spring Boot.
              */
             factory.setResourceResolver(
                     new AeatSchemaResourceResolver()
             );
 
-            return factory.newSchema(
-                    url
-            );
+            ClassPathResource recurso =
+                    new ClassPathResource(
+                            XSD_PRINCIPAL
+                    );
+
+            try (
+                    InputStream inputStream =
+                            recurso.getInputStream()
+            ) {
+
+                StreamSource principal =
+                        new StreamSource(
+                                inputStream
+                        );
+
+                /*
+                 * URI logica estable.
+                 *
+                 * No contiene file:, jar: ni nested:.
+                 */
+                principal.setSystemId(
+                        "classpath:/"
+                                + XSD_PRINCIPAL
+                );
+
+                return factory.newSchema(
+                        principal
+                );
+            }
 
         } catch (SAXException | IOException e) {
 
@@ -187,39 +193,47 @@ public class AeatXmlSchemaValidator {
                 String systemId,
                 String baseURI) {
 
-            boolean esXmlDsig =
-                    NAMESPACE_XMLDSIG.equals(
-                            namespaceURI
-                    )
-                            ||
-                            (
-                                    systemId != null
-                                            &&
-                                            systemId.endsWith(
-                                                    "xmldsig-core-schema.xsd"
-                                            )
-                            );
+            String nombre =
+                    extraerNombreXsd(
+                            systemId
+                    );
 
-            if (!esXmlDsig) {
+            if (nombre == null) {
 
                 /*
-                 * Dejamos que el parser resuelva
-                 * normalmente los demás XSD locales.
+                 * Nunca intentamos resolver aqui
+                 * recursos que no sean XSD.
+                 *
+                 * Cualquier acceso externo seguiria
+                 * bloqueado por ACCESS_EXTERNAL_*.
                  */
                 return null;
             }
 
-            try {
+            String ruta =
+                    XSD_DIRECTORIO
+                            + nombre;
 
-                ClassPathResource recurso =
-                        new ClassPathResource(
-                                XSD_XMLDSIG
-                        );
+            ClassPathResource recurso =
+                    new ClassPathResource(
+                            ruta
+                    );
+
+            if (!recurso.exists()) {
+
+                throw new IllegalStateException(
+                        "El esquema XSD local "
+                                + "no existe: "
+                                + ruta
+                );
+            }
+
+            try {
 
                 return new AeatLsInput(
                         publicId,
-                        recurso.getURL()
-                                .toExternalForm(),
+                        "classpath:/"
+                                + ruta,
                         recurso.getInputStream()
                 );
 
@@ -227,10 +241,87 @@ public class AeatXmlSchemaValidator {
 
                 throw new IllegalStateException(
                         "No se ha podido cargar "
-                                + "el esquema XMLDSIG local",
+                                + "el esquema XSD local "
+                                + ruta,
                         e
                 );
             }
+        }
+
+        private String extraerNombreXsd(
+                String systemId) {
+
+            if (systemId == null
+                    || systemId.isBlank()) {
+
+                return null;
+            }
+
+            String valor =
+                    systemId
+                            .trim()
+                            .replace(
+                                    '\\',
+                                    '/'
+                            );
+
+            int fragmento =
+                    valor.indexOf(
+                            '#'
+                    );
+
+            if (fragmento >= 0) {
+
+                valor =
+                        valor.substring(
+                                0,
+                                fragmento
+                        );
+            }
+
+            int query =
+                    valor.indexOf(
+                            '?'
+                    );
+
+            if (query >= 0) {
+
+                valor =
+                        valor.substring(
+                                0,
+                                query
+                        );
+            }
+
+            int barra =
+                    valor.lastIndexOf(
+                            '/'
+                    );
+
+            String nombre =
+                    barra >= 0
+                            ? valor.substring(
+                                    barra + 1
+                            )
+                            : valor;
+
+            /*
+             * Unicamente permitimos un nombre de
+             * fichero XSD simple.
+             *
+             * No se conserva ninguna ruta recibida,
+             * por lo que no existe path traversal.
+             */
+            if (
+                    !nombre.matches(
+                            "(?i)[A-Za-z0-9._-]+\\.xsd"
+                    )
+            ) {
+
+                return null;
+            }
+
+            return nombre;
         }
     }
 
