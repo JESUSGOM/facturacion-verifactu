@@ -305,4 +305,48 @@
 </plugins>
     </build>
 
+
+    <profiles>
+
+        <!--
+            Integra el build Angular ya generado dentro
+            del JAR Spring Boot.
+
+            Flujo:
+              1. npm run build en ../frontend
+              2. mvnw package -Pfrontend-integrado
+
+            El contenido de:
+              ../frontend/dist/gombeth-factura/browser
+
+            termina en:
+              BOOT-INF/classes/static
+        -->
+        <profile>
+            <id>frontend-integrado</id>
+
+            <build>
+                <resources>
+
+                    <resource>
+                        <directory>
+                            src/main/resources
+                        </directory>
+                        <filtering>false</filtering>
+                    </resource>
+
+                    <resource>
+                        <directory>
+                            ${project.basedir}/../frontend/dist/gombeth-factura/browser
+                        </directory>
+                        <targetPath>static</targetPath>
+                        <filtering>false</filtering>
+                    </resource>
+
+                </resources>
+            </build>
+
+        </profile>
+
+    </profiles>
 </project>

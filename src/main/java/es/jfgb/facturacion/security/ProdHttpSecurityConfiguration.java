@@ -211,6 +211,32 @@ public class ProdHttpSecurityConfiguration {
                                                 "/actuator/health/**"
                                         )
                                         .permitAll()
+                                        /*
+                                         * SPA Angular integrada en el
+                                         * mismo JAR y mismo origen.
+                                         *
+                                         * Tambien exige HTTP Basic:
+                                         * al cargar / el navegador
+                                         * autentica antes de descargar
+                                         * la aplicacion y reutiliza
+                                         * las credenciales para /api.
+                                         */
+                                        .requestMatchers(
+                                                "/",
+                                                "/index.html",
+                                                "/favicon.ico",
+                                                "/assets/**",
+                                                "/*.js",
+                                                "/*.css",
+                                                "/*.map",
+                                                "/*.png",
+                                                "/*.svg",
+                                                "/*.woff",
+                                                "/*.woff2"
+                                        )
+                                        .hasRole(
+                                                "GOMBETH"
+                                        )
                                         .requestMatchers(
                                                 "/api/**"
                                         )

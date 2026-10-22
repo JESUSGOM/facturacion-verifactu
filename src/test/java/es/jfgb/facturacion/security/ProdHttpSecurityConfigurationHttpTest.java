@@ -141,6 +141,62 @@ class ProdHttpSecurityConfigurationHttpTest {
     }
 
     @Test
+    void spaSinCredencialesDevuelve401()
+            throws Exception {
+
+        mockMvc.perform(
+                        get(
+                                "/"
+                        )
+                )
+                .andExpect(
+                        status().isUnauthorized()
+                );
+    }
+
+    @Test
+    void spaConCredencialesCorrectasDevuelve200()
+            throws Exception {
+
+        mockMvc.perform(
+                        get(
+                                "/"
+                        )
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        basic(
+                                                "operador",
+                                                "PasswordDePrueba"
+                                        )
+                                )
+                )
+                .andExpect(
+                        status().isOk()
+                );
+    }
+
+    @Test
+    void assetAngularConCredencialesCorrectasDevuelve200()
+            throws Exception {
+
+        mockMvc.perform(
+                        get(
+                                "/main-test.js"
+                        )
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        basic(
+                                                "operador",
+                                                "PasswordDePrueba"
+                                        )
+                                )
+                )
+                .andExpect(
+                        status().isOk()
+                );
+    }
+
+    @Test
     void rutaFueraDeApiQuedaCerrada()
             throws Exception {
 
@@ -239,6 +295,17 @@ class ProdHttpSecurityConfigurationHttpTest {
             return "UP";
         }
 
+        @GetMapping("/")
+        String index() {
+
+            return "INDEX";
+        }
+
+        @GetMapping("/main-test.js")
+        String javascript() {
+
+            return "console.log('ok');";
+        }
         @GetMapping("/fuera-api")
         String fueraApi() {
 
