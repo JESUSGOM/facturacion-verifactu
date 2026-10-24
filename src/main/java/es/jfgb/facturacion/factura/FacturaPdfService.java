@@ -257,6 +257,950 @@ public class FacturaPdfService {
         }
     }
 
+    /**
+     * Genera una representacion PDF optimizada para
+     * impresoras termicas de 80 mm.
+     *
+     * Reutiliza exactamente la identidad fiscal historica,
+     * las lineas y el QR del documento definitivo.
+     *
+     * Esta operacion es exclusivamente de lectura.
+     * No crea registros VERI*FACTU y no realiza envios AEAT.
+     */
+    public byte[] generarTicket(
+            Long empresaId,
+            Long facturaId) {
+
+        FacturaResponse factura =
+                facturaService.obtener(
+                        empresaId,
+                        facturaId
+                );
+
+        /*
+         * Un borrador todavia no tiene identidad fiscal
+         * definitiva ni registro VERI*FACTU de alta.
+         */
+        if (factura.estado()
+                == EstadoFactura.BORRADOR) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No puede generarse el ticket definitivo "
+                            + "de una factura en borrador"
+            );
+        }
+
+        Factura facturaPersistida =
+                facturaRepository
+                        .findByIdAndEmpresa_Id(
+                                facturaId,
+                                empresaId
+                        )
+                        .orElseThrow(() ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND,
+                                        "Factura no encontrada"
+                                ));
+
+        /*
+         * Mantener el mismo criterio que el PDF A4:
+         * el documento se genera con el snapshot historico
+         * del emisor conservado al emitir.
+         */
+        validarSnapshotEmisor(
+                facturaPersistida
+        );
+
+        /*
+         * El QR procede del registro VERI*FACTU ALTA ya
+         * existente. Generarlo no envia nada a AEAT.
+         */
+        byte[] qrPng =
+                qrFacturaService.generarPng(
+                        empresaId,
+                        facturaId
+                );
+
+        try {
+
+            ByteArrayOutputStream salida =
+                    new ByteArrayOutputStream();
+
+            int numeroLineas =
+                    factura.lineas() == null
+                            ? 0
+                            : factura.lineas().size();
+
+            int numeroRectificadas =
+                    factura.facturasRectificadas() == null
+                            ? 0
+                            : factura.facturasRectificadas().size();
+
+            int numeroSustituidas =
+                    factura.facturasSustituidas() == null
+                            ? 0
+                            : factura.facturasSustituidas().size();
+
+            /*
+             * Papel continuo de 80 mm.
+             *
+             * La altura se dimensiona segun los bloques
+             * realmente presentes en la factura:
+             *
+             * - cuerpo basico + detalle de lineas
+             * - destinatario cuando corresponde
+             * - datos de rectificacion
+             * - facturas sustituidas F3
+             * - observaciones
+             *
+             * Se evita asi dividir artificialmente un ticket
+             * termico por utilizar una altura fija.
+             */
+            float altoMm =
+                    180.0f
+                            + (
+                            Math.max(
+                                    numeroLineas,
+                                    1
+                            )
+                            * 14.0f
+                    );
+
+            if (!esSinDestinatario(factura)) {
+
+                altoMm +=
+                        55.0f;
+            }
+
+            if (esRectificativa(factura)) {
+
+                altoMm +=
+                        45.0f
+                                + (
+                                Math.max(
+                                        numeroRectificadas,
+                                        1
+                                )
+                                * 12.0f
+                        );
+            }
+
+            if (factura.tipoFactura()
+                    == TipoFactura.F3) {
+
+                altoMm +=
+                        45.0f
+                                + (
+                                Math.max(
+                                        numeroSustituidas,
+                                        1
+                                )
+                                * 12.0f
+                        );
+            }
+
+            if (factura.observaciones() != null
+                    && !factura.observaciones().isBlank()) {
+
+                altoMm +=
+                        25.0f;
+            }
+
+            altoMm =
+                    Math.min(
+                            altoMm,
+                            1200.0f
+                    );
+
+            Rectangle formatoTicket =
+                    new Rectangle(
+                            mm(80),
+                            mm(altoMm)
+                    );
+
+            Document documento =
+                    new Document(
+                            formatoTicket,
+                            mm(4),
+                            mm(4),
+                            mm(4),
+                            mm(5)
+                    );
+
+            PdfWriter.getInstance(
+                    documento,
+                    salida
+            );
+
+            documento.addTitle(
+                    construirNumeroFactura(
+                            factura
+                    )
+            );
+
+            documento.addAuthor(
+                    valor(
+                            facturaPersistida
+                                    .getEmpresaRazonSocial()
+                    )
+            );
+
+            documento.addSubject(
+                    "Ticket factura VERI*FACTU"
+            );
+
+            documento.open();
+
+            /*
+             * El QR permanece al principio del documento,
+             * igual que en la factura PDF A4.
+             */
+            agregarQr(
+                    documento,
+                    qrPng
+            );
+
+            /*
+             * Reutilizamos los bloques fiscales ya
+             * contrastados del PDF definitivo.
+             *
+             * De este modo no existe una segunda logica
+             * para calcular importes, fiscalidad o datos
+             * historicos.
+             */
+            agregarCabeceraTicket(
+                    documento,
+                    facturaPersistida,
+                    factura
+            );
+
+            agregarDatosRectificacion(
+                    documento,
+                    factura
+            );
+
+            agregarFacturasSustituidasTicket(
+                    documento,
+                    factura
+            );
+
+            agregarDatosFiscales(
+                    documento,
+                    facturaPersistida,
+                    factura
+            );
+
+            agregarLineasTicket(
+                    documento,
+                    factura
+            );
+
+            agregarTotalesTicket(
+                    documento,
+                    factura
+            );
+
+            agregarObservaciones(
+                    documento,
+                    factura
+            );
+
+            documento.close();
+
+            byte[] pdf =
+                    salida.toByteArray();
+
+            if (pdf.length == 0) {
+
+                throw new IllegalStateException(
+                        "El ticket PDF generado esta vacio"
+                );
+            }
+
+            return pdf;
+
+        } catch (ResponseStatusException e) {
+
+            throw e;
+
+        } catch (Exception e) {
+
+            throw new IllegalStateException(
+                    "No se pudo generar el ticket PDF "
+                            + "de la factura",
+                    e
+            );
+        }
+    }
+
+    /**
+     * Cabecera especifica para papel termico de 80 mm.
+     *
+     * Evita la composicion en dos columnas del PDF A4,
+     * que resulta demasiado estrecha en una impresora TPV.
+     */
+    /**
+     * Muestra en el ticket F3 las facturas simplificadas
+     * sustituidas utilizando exclusivamente el snapshot
+     * persistido de la factura emitida.
+     */
+    private void agregarFacturasSustituidasTicket(
+            Document documento,
+            FacturaResponse factura)
+            throws Exception {
+
+        if (factura.tipoFactura() != TipoFactura.F3
+                || factura.facturasSustituidas() == null
+                || factura.facturasSustituidas().isEmpty()) {
+
+            return;
+        }
+
+        Font titulo =
+                new Font(
+                        Font.HELVETICA,
+                        9,
+                        Font.BOLD
+                );
+
+        Font normal =
+                new Font(
+                        Font.HELVETICA,
+                        8,
+                        Font.NORMAL
+                );
+
+        Paragraph encabezado =
+                new Paragraph(
+                        "Facturas sustituidas:",
+                        titulo
+                );
+
+        encabezado.setSpacingBefore(
+                mm(2)
+        );
+
+        encabezado.setSpacingAfter(
+                mm(1)
+        );
+
+        documento.add(
+                encabezado
+        );
+
+        for (FacturaSustituidaResponse sustituida
+                : factura.facturasSustituidas()) {
+
+            String numeroFactura =
+                    valor(
+                            sustituida.serieCodigo()
+                    )
+                            + "-"
+                            + (
+                            sustituida.numero() == null
+                                    ? "-"
+                                    : sustituida.numero()
+                    );
+
+            String fecha =
+                    sustituida.fechaExpedicion() == null
+                            ? "-"
+                            : FORMATO_FECHA.format(
+                                    sustituida.fechaExpedicion()
+                            );
+
+            Paragraph identificacion =
+                    new Paragraph(
+                            numeroFactura
+                                    + " | Fecha: "
+                                    + fecha,
+                            normal
+                    );
+
+            identificacion.setSpacingAfter(
+                    mm(0.5f)
+            );
+
+            documento.add(
+                    identificacion
+            );
+
+            Paragraph importes =
+                    new Paragraph(
+                            "Base original: "
+                                    + importe(
+                                    sustituida.baseImponible()
+                            )
+                                    + " | Cuota: "
+                                    + importe(
+                                    sustituida.cuotaImpuesto()
+                            )
+                                    + " | Total: "
+                                    + importe(
+                                    sustituida.total()
+                            ),
+                            normal
+                    );
+
+            importes.setSpacingAfter(
+                    mm(2)
+            );
+
+            documento.add(
+                    importes
+            );
+        }
+    }
+    private void agregarCabeceraTicket(
+            Document documento,
+            Factura facturaPersistida,
+            FacturaResponse factura)
+            throws Exception {
+
+        Font fuenteEmpresa =
+                new Font(
+                        Font.HELVETICA,
+                        13,
+                        Font.BOLD
+                );
+
+        Font fuenteComercial =
+                new Font(
+                        Font.HELVETICA,
+                        9,
+                        Font.NORMAL
+                );
+
+        Font fuenteTitulo =
+                new Font(
+                        Font.HELVETICA,
+                        12,
+                        Font.BOLD
+                );
+
+        Font fuenteNumero =
+                new Font(
+                        Font.HELVETICA,
+                        10,
+                        Font.BOLD
+                );
+
+        Font fuenteNormal =
+                new Font(
+                        Font.HELVETICA,
+                        9,
+                        Font.NORMAL
+                );
+
+
+        Paragraph empresa =
+                new Paragraph(
+                        valor(
+                                facturaPersistida
+                                        .getEmpresaRazonSocial()
+                        ),
+                        fuenteEmpresa
+                );
+
+        empresa.setAlignment(
+                Element.ALIGN_CENTER
+        );
+
+        empresa.setSpacingAfter(
+                mm(1)
+        );
+
+        documento.add(
+                empresa
+        );
+
+
+        String nombreComercial =
+                valorOpcional(
+                        facturaPersistida
+                                .getEmpresaNombreComercial()
+                );
+
+        if (!nombreComercial.isBlank()) {
+
+            Paragraph comercial =
+                    new Paragraph(
+                            nombreComercial,
+                            fuenteComercial
+                    );
+
+            comercial.setAlignment(
+                    Element.ALIGN_CENTER
+            );
+
+            comercial.setSpacingAfter(
+                    mm(2)
+            );
+
+            documento.add(
+                    comercial
+            );
+        }
+
+
+        String textoTitulo;
+
+        if (esRectificativa(factura)) {
+
+            textoTitulo =
+                    "FACTURA RECTIFICATIVA";
+
+        } else if (esSimplificada(factura)) {
+
+            textoTitulo =
+                    "FACTURA SIMPLIFICADA";
+
+        } else {
+
+            textoTitulo =
+                    "FACTURA";
+        }
+
+
+        Paragraph titulo =
+                new Paragraph(
+                        textoTitulo,
+                        fuenteTitulo
+                );
+
+        titulo.setAlignment(
+                Element.ALIGN_CENTER
+        );
+
+        titulo.setSpacingBefore(
+                mm(1)
+        );
+
+        documento.add(
+                titulo
+        );
+
+
+        Paragraph numeroFactura =
+                new Paragraph(
+                        construirNumeroFactura(
+                                factura
+                        ),
+                        fuenteNumero
+                );
+
+        numeroFactura.setAlignment(
+                Element.ALIGN_CENTER
+        );
+
+        numeroFactura.setSpacingBefore(
+                mm(1)
+        );
+
+        documento.add(
+                numeroFactura
+        );
+
+
+        Paragraph fecha =
+                new Paragraph(
+                        "Fecha: "
+                                + FORMATO_FECHA.format(
+                                factura.fechaExpedicion()
+                        ),
+                        fuenteNormal
+                );
+
+        fecha.setAlignment(
+                Element.ALIGN_CENTER
+        );
+
+        fecha.setSpacingBefore(
+                mm(1)
+        );
+
+        fecha.setSpacingAfter(
+                mm(3)
+        );
+
+        documento.add(
+                fecha
+        );
+    }
+
+
+    /**
+     * Detalle de productos optimizado para papel termico.
+     *
+     * Cada producto utiliza todo el ancho disponible.
+     * Se muestran debajo cantidad, precio e impuesto,
+     * dejando el total claramente alineado a la derecha.
+     *
+     * Los importes proceden del FacturaResponse persistido:
+     * aqui no se recalcula fiscalidad.
+     */
+    private void agregarLineasTicket(
+            Document documento,
+            FacturaResponse factura)
+            throws Exception {
+
+        if (factura.lineas() == null
+                || factura.lineas().isEmpty()) {
+
+            return;
+        }
+
+
+        Font fuenteDescripcion =
+                new Font(
+                        Font.HELVETICA,
+                        9,
+                        Font.BOLD
+                );
+
+        Font fuenteDetalle =
+                new Font(
+                        Font.HELVETICA,
+                        8,
+                        Font.NORMAL
+                );
+
+        Font fuenteImporte =
+                new Font(
+                        Font.HELVETICA,
+                        9,
+                        Font.BOLD
+                );
+
+        Font fuenteSeparador =
+                new Font(
+                        Font.HELVETICA,
+                        6,
+                        Font.NORMAL
+                );
+
+
+        Paragraph cabecera =
+                new Paragraph(
+                        "DETALLE",
+                        new Font(
+                                Font.HELVETICA,
+                                9,
+                                Font.BOLD
+                        )
+                );
+
+        cabecera.setSpacingBefore(
+                mm(1)
+        );
+
+        cabecera.setSpacingAfter(
+                mm(1)
+        );
+
+        documento.add(
+                cabecera
+        );
+
+
+        for (FacturaLineaResponse linea
+                : factura.lineas()) {
+
+            Paragraph descripcion =
+                    new Paragraph(
+                            valor(
+                                    linea.descripcion()
+                            ),
+                            fuenteDescripcion
+                    );
+
+            descripcion.setSpacingBefore(
+                    mm(1)
+            );
+
+            descripcion.setSpacingAfter(
+                    mm(0.5f)
+            );
+
+            documento.add(
+                    descripcion
+            );
+
+
+            PdfPTable detalle =
+                    new PdfPTable(
+                            new float[]{
+                                    72,
+                                    28
+                            }
+                    );
+
+            detalle.setWidthPercentage(
+                    100
+            );
+
+
+            String textoDetalle =
+                    numero(
+                            linea.cantidad()
+                    )
+                            + " x "
+                            + importe(
+                            linea.precioUnitario()
+                    )
+                            + " | "
+                            + descripcionImpuestoLinea(
+                            linea
+                    );
+
+
+            PdfPCell celdaDetalle =
+                    new PdfPCell(
+                            new Phrase(
+                                    textoDetalle,
+                                    fuenteDetalle
+                            )
+                    );
+
+            celdaDetalle.setBorder(
+                    Rectangle.NO_BORDER
+            );
+
+            celdaDetalle.setPadding(
+                    0
+            );
+
+            celdaDetalle.setHorizontalAlignment(
+                    Element.ALIGN_LEFT
+            );
+
+
+            PdfPCell celdaImporte =
+                    new PdfPCell(
+                            new Phrase(
+                                    importe(
+                                            linea.total()
+                                    ),
+                                    fuenteImporte
+                            )
+                    );
+
+            celdaImporte.setBorder(
+                    Rectangle.NO_BORDER
+            );
+
+            celdaImporte.setPadding(
+                    0
+            );
+
+            celdaImporte.setHorizontalAlignment(
+                    Element.ALIGN_RIGHT
+            );
+
+
+            detalle.addCell(
+                    celdaDetalle
+            );
+
+            detalle.addCell(
+                    celdaImporte
+            );
+
+            documento.add(
+                    detalle
+            );
+
+
+            Paragraph separador =
+                    new Paragraph(
+                            "------------------------------------------------",
+                            fuenteSeparador
+                    );
+
+            separador.setAlignment(
+                    Element.ALIGN_CENTER
+            );
+
+            separador.setSpacingBefore(
+                    mm(1)
+            );
+
+            separador.setSpacingAfter(
+                    mm(1)
+            );
+
+            documento.add(
+                    separador
+            );
+        }
+    }
+
+
+    /**
+     * Totales compactos para papel termico de 80 mm.
+     */
+    private void agregarTotalesTicket(
+            Document documento,
+            FacturaResponse factura)
+            throws Exception {
+
+        Font fuenteNormal =
+                new Font(
+                        Font.HELVETICA,
+                        9,
+                        Font.NORMAL
+                );
+
+        Font fuenteTotal =
+                new Font(
+                        Font.HELVETICA,
+                        12,
+                        Font.BOLD
+                );
+
+
+        PdfPTable tabla =
+                new PdfPTable(
+                        new float[]{
+                                62,
+                                38
+                        }
+                );
+
+        tabla.setWidthPercentage(
+                100
+        );
+
+        tabla.setSpacingBefore(
+                mm(1)
+        );
+
+
+        agregarFilaTotalTicket(
+                tabla,
+                "Base imponible",
+                importe(
+                        factura.baseImponible()
+                ),
+                fuenteNormal,
+                false
+        );
+
+
+        agregarFilaTotalTicket(
+                tabla,
+                "Cuota impuesto",
+                importe(
+                        factura.cuotaImpuesto()
+                ),
+                fuenteNormal,
+                false
+        );
+
+
+        BigDecimal recargoEquivalencia =
+                calcularRecargoEquivalenciaTotal(
+                        factura
+                );
+
+        if (recargoEquivalencia.signum() != 0) {
+
+            agregarFilaTotalTicket(
+                    tabla,
+                    "Recargo equivalencia",
+                    importe(
+                            recargoEquivalencia
+                    ),
+                    fuenteNormal,
+                    false
+            );
+        }
+
+
+        agregarFilaTotalTicket(
+                tabla,
+                "TOTAL",
+                importe(
+                        factura.total()
+                ),
+                fuenteTotal,
+                true
+        );
+
+
+        tabla.setSpacingAfter(
+                mm(4)
+        );
+
+        documento.add(
+                tabla
+        );
+    }
+
+
+    private void agregarFilaTotalTicket(
+            PdfPTable tabla,
+            String etiqueta,
+            String valor,
+            Font fuente,
+            boolean total) {
+
+        PdfPCell izquierda =
+                new PdfPCell(
+                        new Phrase(
+                                etiqueta,
+                                fuente
+                        )
+                );
+
+        izquierda.setBorder(
+                Rectangle.NO_BORDER
+        );
+
+        izquierda.setHorizontalAlignment(
+                Element.ALIGN_RIGHT
+        );
+
+        izquierda.setPadding(
+                total
+                        ? mm(2)
+                        : mm(1)
+        );
+
+
+        PdfPCell derecha =
+                new PdfPCell(
+                        new Phrase(
+                                valor,
+                                fuente
+                        )
+                );
+
+        derecha.setBorder(
+                Rectangle.NO_BORDER
+        );
+
+        derecha.setHorizontalAlignment(
+                Element.ALIGN_RIGHT
+        );
+
+        derecha.setPadding(
+                total
+                        ? mm(2)
+                        : mm(1)
+        );
+
+
+        tabla.addCell(
+                izquierda
+        );
+
+        tabla.addCell(
+                derecha
+        );
+    }
+
     private void validarSnapshotEmisor(
             Factura factura) {
 

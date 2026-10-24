@@ -253,4 +253,49 @@ public class FacturaController {
                         pdf
                 );
     }
+
+    /**
+     * Devuelve el documento definitivo en formato
+     * optimizado para ticket termico de 80 mm.
+     *
+     * Es una operacion de lectura.
+     * No envia ningun registro a AEAT.
+     */
+    @GetMapping(
+            value = "/{facturaId}/ticket",
+            produces = MediaType.APPLICATION_PDF_VALUE
+    )
+    public ResponseEntity<byte[]> descargarTicket(
+            @PathVariable Long empresaId,
+            @PathVariable Long facturaId) {
+
+        byte[] pdf =
+                facturaPdfService.generarTicket(
+                        empresaId,
+                        facturaId
+                );
+
+        String nombreArchivo =
+                "ticket-"
+                        + facturaId
+                        + ".pdf";
+
+        return ResponseEntity
+                .ok()
+                .contentType(
+                        MediaType.APPLICATION_PDF
+                )
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\""
+                                + nombreArchivo
+                                + "\""
+                )
+                .contentLength(
+                        pdf.length
+                )
+                .body(
+                        pdf
+                );
+    }
 }
