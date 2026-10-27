@@ -114,6 +114,9 @@ $jpackageArgs =
         "-Dfile.encoding=UTF-8",
 
         "--java-options",
+        "-Dgombeth.desktop.abrir-navegador=true",
+
+        "--java-options",
         "-Dserver.address=127.0.0.1",
 
         "--java-options",

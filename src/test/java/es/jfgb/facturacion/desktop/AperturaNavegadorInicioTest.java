@@ -1,0 +1,81 @@
+package es.jfgb.facturacion.desktop;
+
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class AperturaNavegadorInicioTest {
+
+    @Test
+    void deshabilitadoNoAbreNavegador() {
+
+        AperturaNavegadorInicio servicio =
+                new AperturaNavegadorInicio(
+                        false,
+                        8081
+                );
+
+        AtomicReference<String> url =
+                new AtomicReference<>();
+
+        servicio.establecerLanzadorParaTest(
+                url::set
+        );
+
+        servicio.abrirAlEstarLista();
+
+        assertNull(
+                url.get()
+        );
+    }
+
+    @Test
+    void habilitadoAbreElPuertoConfigurado() {
+
+        AperturaNavegadorInicio servicio =
+                new AperturaNavegadorInicio(
+                        true,
+                        8082
+                );
+
+        AtomicReference<String> url =
+                new AtomicReference<>();
+
+        servicio.establecerLanzadorParaTest(
+                url::set
+        );
+
+        servicio.abrirAlEstarLista();
+
+        assertEquals(
+                "http://127.0.0.1:8082/",
+                url.get()
+        );
+    }
+
+    @Test
+    void errorAlAbrirNavegadorNoDetieneLaAplicacion() {
+
+        AperturaNavegadorInicio servicio =
+                new AperturaNavegadorInicio(
+                        true,
+                        8081
+                );
+
+        servicio.establecerLanzadorParaTest(
+                url -> {
+                    throw new java.io.IOException(
+                            "Fallo simulado"
+                    );
+                }
+        );
+
+        assertDoesNotThrow(
+                servicio::abrirAlEstarLista
+        );
+    }
+}
