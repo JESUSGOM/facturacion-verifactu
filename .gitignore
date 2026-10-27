@@ -56,3 +56,7 @@ application-private.properties
 ### Logs locales ###
 *.log
 logs/
+
+### Configuracion local de distribucion ###
+/distribucion/config/application.properties
+/distribucion/config/*.local.properties
