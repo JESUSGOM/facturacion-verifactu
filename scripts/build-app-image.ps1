@@ -1,0 +1,152 @@
+param()
+
+$ErrorActionPreference = "Stop"
+
+$backend =
+    Split-Path `
+        -Parent `
+        $PSScriptRoot
+
+$jar =
+    Join-Path `
+        $backend `
+        "target\facturacion-0.0.1-SNAPSHOT.jar"
+
+$work =
+    Join-Path `
+        $backend `
+        "target\jpackage"
+
+$inputDir =
+    Join-Path `
+        $work `
+        "input"
+
+$outputDir =
+    Join-Path `
+        $work `
+        "output"
+
+$image =
+    Join-Path `
+        $outputDir `
+        "Gombeth Factura"
+
+$jarName =
+    "facturacion-0.0.1-SNAPSHOT.jar"
+
+
+if (-not (Test-Path $jar)) {
+
+    throw (
+        "No existe el JAR. " +
+        "Ejecuta antes scripts\build-distribucion.ps1"
+    )
+}
+
+
+$jpackage =
+    Get-Command `
+        jpackage.exe `
+        -ErrorAction Stop
+
+
+if (Test-Path $work) {
+
+    Remove-Item `
+        $work `
+        -Recurse `
+        -Force
+}
+
+
+New-Item `
+    -ItemType Directory `
+    -Path $inputDir `
+    -Force |
+    Out-Null
+
+
+New-Item `
+    -ItemType Directory `
+    -Path $outputDir `
+    -Force |
+    Out-Null
+
+
+Copy-Item `
+    -Path $jar `
+    -Destination (
+        Join-Path `
+            $inputDir `
+            $jarName
+    ) `
+    -Force
+
+
+$jpackageArgs =
+    @(
+        "--type",
+        "app-image",
+
+        "--name",
+        "Gombeth Factura",
+
+        "--dest",
+        $outputDir,
+
+        "--input",
+        $inputDir,
+
+        "--main-jar",
+        $jarName,
+
+        "--app-version",
+        "0.0.1",
+
+        "--vendor",
+        "Gombeth Software Solutions",
+
+        "--description",
+        "Gombeth Factura - Facturacion y VERI*FACTU",
+
+        "--java-options",
+        "-Dfile.encoding=UTF-8",
+
+        "--java-options",
+        "-Dserver.address=127.0.0.1",
+
+        "--java-options",
+        "-Dspring.jpa.hibernate.ddl-auto=validate",
+
+        "--java-options",
+        "-Dspring.flyway.enabled=false",
+
+        "--java-options",
+        "-Dspring.flyway.clean-disabled=true",
+
+        "--java-options",
+        "-Dverifactu.envio-habilitado=false",
+
+        "--java-options",
+        "-Dverifactu.consulta-habilitada=false",
+
+        "--java-options",
+        "-Dverifactu.qr.entorno=PRUEBAS"
+    )
+
+
+& $jpackage.Source @jpackageArgs
+
+
+if ($LASTEXITCODE -ne 0) {
+    throw "jpackage ha fallado."
+}
+
+
+if (-not (Test-Path $image)) {
+    throw "No se ha generado la app-image."
+}
+
+
+Write-Output $image
