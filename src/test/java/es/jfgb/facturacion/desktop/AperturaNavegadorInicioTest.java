@@ -58,6 +58,62 @@ class AperturaNavegadorInicioTest {
     }
 
     @Test
+    void primeraConfiguracionNoAbreSegundaPestana() {
+
+        String nombrePropiedad =
+                ConfiguracionInicialDesktop
+                        .PROPIEDAD_NAVEGADOR_YA_ABIERTO;
+
+        String anterior =
+                System.getProperty(
+                        nombrePropiedad
+                );
+
+        try {
+
+            System.setProperty(
+                    nombrePropiedad,
+                    "true"
+            );
+
+            AperturaNavegadorInicio servicio =
+                    new AperturaNavegadorInicio(
+                            true,
+                            8082
+                    );
+
+            AtomicReference<String> url =
+                    new AtomicReference<>();
+
+            servicio.establecerLanzadorParaTest(
+                    url::set
+            );
+
+            servicio.abrirAlEstarLista();
+
+            assertNull(
+                    url.get()
+            );
+        }
+        finally {
+
+            if (anterior == null) {
+
+                System.clearProperty(
+                        nombrePropiedad
+                );
+            }
+            else {
+
+                System.setProperty(
+                        nombrePropiedad,
+                        anterior
+                );
+            }
+        }
+    }
+
+    @Test
     void errorAlAbrirNavegadorNoDetieneLaAplicacion() {
 
         AperturaNavegadorInicio servicio =

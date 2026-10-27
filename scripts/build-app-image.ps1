@@ -50,6 +50,20 @@ $jpackage =
         jpackage.exe `
         -ErrorAction Stop
 
+$jdkHome =
+    Split-Path `
+        (Split-Path $jpackage.Source -Parent) `
+        -Parent
+
+$jmods =
+    Join-Path `
+        $jdkHome `
+        "jmods"
+
+if (-not (Test-Path $jmods)) {
+    throw "No existe el directorio jmods del JDK."
+}
+
 
 if (Test-Path $work) {
 
@@ -112,6 +126,12 @@ $jpackageArgs =
 
         "--java-options",
         "-Dfile.encoding=UTF-8",
+
+        "--module-path",
+        $jmods,
+
+        "--add-modules",
+        "ALL-MODULE-PATH",
 
         "--java-options",
         "-Dgombeth.desktop.abrir-navegador=true",

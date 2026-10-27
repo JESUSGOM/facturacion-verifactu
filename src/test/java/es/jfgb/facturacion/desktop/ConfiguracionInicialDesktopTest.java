@@ -1,0 +1,129 @@
+package es.jfgb.facturacion.desktop;
+
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Properties;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+class ConfiguracionInicialDesktopTest {
+
+    @Test
+    void construyeRutaDentroDeLocalAppData() {
+
+        Path ruta =
+                ConfiguracionInicialDesktop
+                        .rutaConfiguracion(
+                                "C:\\Temp\\Perfil"
+                        );
+
+        assertEquals(
+                Path.of(
+                        "C:\\Temp\\Perfil",
+                        "Gombeth Factura",
+                        "config",
+                        "application.properties"
+                ),
+                ruta
+        );
+    }
+
+    @Test
+    void puertoDeArgumentoTienePrioridad() {
+
+        int puerto =
+                ConfiguracionInicialDesktop
+                        .resolverPuerto(
+                                new String[]{
+                                        "--server.port=8082"
+                                },
+                                "9090",
+                                "7070"
+                        );
+
+        assertEquals(
+                8082,
+                puerto
+        );
+    }
+
+    @Test
+    void configuracionCreadaMantieneAeatBloqueada() {
+
+        Properties propiedades =
+                ConfiguracionInicialDesktop
+                        .crearPropiedades(
+                                Map.of(
+                                        "dbUrl",
+                                        "jdbc:mysql://localhost:3306/prueba?sslMode=DISABLED",
+                                        "dbUsuario",
+                                        "usuario",
+                                        "dbPassword",
+                                        "password",
+                                        "nombreRazon",
+                                        "Gombeth Test",
+                                        "nif",
+                                        "B12345678",
+                                        "idSistema",
+                                        "GF",
+                                        "version",
+                                        "0.0.1"
+                                )
+                        );
+
+        assertEquals(
+                "jdbc:mysql://localhost:3306/prueba?sslMode=DISABLED",
+                propiedades.getProperty(
+                        "spring.datasource.url"
+                )
+        );
+
+        assertEquals(
+                "password",
+                propiedades.getProperty(
+                        "spring.datasource.password"
+                )
+        );
+
+        assertEquals(
+                "validate",
+                propiedades.getProperty(
+                        "spring.jpa.hibernate.ddl-auto"
+                )
+        );
+
+        assertFalse(
+                Boolean.parseBoolean(
+                        propiedades.getProperty(
+                                "spring.flyway.enabled"
+                        )
+                )
+        );
+
+        assertFalse(
+                Boolean.parseBoolean(
+                        propiedades.getProperty(
+                                "verifactu.envio-habilitado"
+                        )
+                )
+        );
+
+        assertFalse(
+                Boolean.parseBoolean(
+                        propiedades.getProperty(
+                                "verifactu.consulta-habilitada"
+                        )
+                )
+        );
+
+        assertEquals(
+                "PRUEBAS",
+                propiedades.getProperty(
+                        "verifactu.qr.entorno"
+                )
+        );
+    }
+}

@@ -56,6 +56,16 @@ public class AperturaNavegadorInicio {
             return;
         }
 
+        if (
+                Boolean.getBoolean(
+                        ConfiguracionInicialDesktop
+                                .PROPIEDAD_NAVEGADOR_YA_ABIERTO
+                )
+        ) {
+
+            return;
+        }
+
         String url =
                 "http://127.0.0.1:"
                         + puerto
@@ -74,10 +84,6 @@ public class AperturaNavegadorInicio {
         }
         catch (IOException e) {
 
-            /*
-             * La aplicacion debe continuar aunque Windows no
-             * pueda abrir el navegador predeterminado.
-             */
             LOGGER.warn(
                     "No se pudo abrir automaticamente "
                             + "el navegador en {}",
