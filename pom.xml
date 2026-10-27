@@ -302,6 +302,38 @@
 
             </executions>
         </plugin>
+
+            <!--
+              Integra el build Angular en el JAR de Spring Boot.
+
+              El frontend se compila previamente mediante:
+                  scripts/build-distribucion.ps1
+
+              No se versiona dist/. Los recursos generados se copian
+              únicamente a target/classes/static durante package.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-angular-frontend</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../frontend/dist/gombeth-factura/browser</directory>
+                                    <filtering>false</filtering>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
 </plugins>
     </build>
 
