@@ -221,7 +221,7 @@ public final class ConfiguracionInicialDesktop {
                 HttpServer.create(
                         new InetSocketAddress(
                                 InetAddress.getByName(
-                                        "127.0.0.1"
+                                        "127.1.0.0"
                                 ),
                                 puerto
                         ),
@@ -248,7 +248,7 @@ public final class ConfiguracionInicialDesktop {
         try {
 
             abrirNavegador(
-                    "http://127.0.0.1:"
+                    "http://127.1.0.0:"
                             + puerto
                             + "/configuracion-inicial"
             );
@@ -437,7 +437,7 @@ public final class ConfiguracionInicialDesktop {
 
         propiedades.setProperty(
                 "server.address",
-                "127.0.0.1"
+                "127.1.0.0"
         );
 
         propiedades.setProperty(
@@ -748,7 +748,7 @@ public final class ConfiguracionInicialDesktop {
         String version =
                 System.getProperty(
                         "jpackage.app-version",
-                        "0.0.1"
+                        "1.0.0"
                 );
 
         String bloqueError =

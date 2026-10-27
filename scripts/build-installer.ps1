@@ -55,7 +55,7 @@ $burnDir =
         "burn"
 
 $version =
-    "0.0.1"
+    "1.0.0"
 
 $upgradeUuidMsi =
     "7F0A604B-E8DA-4D20-AD43-4D3C7DE58A11"

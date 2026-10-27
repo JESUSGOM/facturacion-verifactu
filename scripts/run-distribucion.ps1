@@ -15,7 +15,7 @@ $backend =
 $jar =
     Join-Path `
         $backend `
-        "target\facturacion-0.0.1-SNAPSHOT.jar"
+        "target\facturacion-1.0.0.jar"
 
 $config =
     Join-Path `
@@ -85,7 +85,7 @@ $argumentos =
         "-jar",
         "`"$jar`"",
         "--spring.config.additional-location=$configUri",
-        "--server.address=127.0.0.1",
+        "--server.address=127.1.0.0",
         "--server.port=$Port",
         "--spring.jpa.hibernate.ddl-auto=validate",
         "--spring.flyway.enabled=false",
@@ -182,7 +182,7 @@ if (-not $arrancado) {
 if ($AbrirNavegador) {
 
     Start-Process `
-        "http://127.0.0.1:$Port/"
+        "http://127.1.0.0:$Port/"
 }
 
 

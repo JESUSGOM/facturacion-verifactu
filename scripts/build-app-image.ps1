@@ -10,7 +10,7 @@ $backend =
 $jar =
     Join-Path `
         $backend `
-        "target\facturacion-0.0.1-SNAPSHOT.jar"
+        "target\facturacion-1.0.0.jar"
 
 $work =
     Join-Path `
@@ -33,7 +33,7 @@ $image =
         "Gombeth Factura"
 
 $jarName =
-    "facturacion-0.0.1-SNAPSHOT.jar"
+    "facturacion-1.0.0.jar"
 
 
 if (-not (Test-Path $jar)) {
@@ -116,7 +116,7 @@ $jpackageArgs =
         $jarName,
 
         "--app-version",
-        "0.0.1",
+        "1.0.0",
 
         "--vendor",
         "Gombeth Software Solutions",
@@ -137,7 +137,7 @@ $jpackageArgs =
         "-Dgombeth.desktop.abrir-navegador=true",
 
         "--java-options",
-        "-Dserver.address=127.0.0.1",
+        "-Dserver.address=127.1.0.0",
 
         "--java-options",
         "-Dspring.jpa.hibernate.ddl-auto=validate",
