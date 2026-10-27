@@ -9,11 +9,6 @@ $buildAppImage =
         $PSScriptRoot `
         "build-app-image.ps1"
 
-$jpackage =
-    Get-Command `
-        jpackage.exe `
-        -ErrorAction Stop
-
 $appImage =
     Join-Path `
         $backend `
@@ -24,85 +19,97 @@ $appExe =
         $appImage `
         "Gombeth Factura.exe"
 
-$installerDir =
+$destino =
     Join-Path `
         $backend `
         "target\jpackage\installer"
 
-# Este UUID debe permanecer fijo entre versiones.
-# Permite que Windows trate futuras versiones como
-# actualizaciones del mismo producto.
+$localBase =
+    [Environment]::GetFolderPath(
+        "LocalApplicationData"
+    )
 
-$upgradeUuid =
+$trabajo =
+    Join-Path `
+        $localBase `
+        "GombethFactura-installer-build"
+
+$appImageLocal =
+    Join-Path `
+        $trabajo `
+        "Gombeth Factura"
+
+$msiOut =
+    Join-Path `
+        $trabajo `
+        "msi"
+
+$msiTemp =
+    Join-Path `
+        $trabajo `
+        "temp-msi"
+
+$burnDir =
+    Join-Path `
+        $trabajo `
+        "burn"
+
+$version =
+    "0.0.1"
+
+$upgradeUuidMsi =
     "7F0A604B-E8DA-4D20-AD43-4D3C7DE58A11"
 
-
-# ============================================================
-# 1. LOCALIZAR WIX
-# ============================================================
+$upgradeUuidBundle =
+    "1B6C2802-B65F-4CC4-A0A4-8B5F2D33F20A"
 
 $wixBin =
-    $null
+    "C:\Program Files (x86)\WiX Toolset v3.14\bin"
+
+$jpackage =
+    Get-Command `
+        jpackage.exe `
+        -ErrorAction Stop
 
 $candle =
-    Get-Command `
-        candle.exe `
-        -ErrorAction SilentlyContinue
+    Join-Path `
+        $wixBin `
+        "candle.exe"
 
 $light =
-    Get-Command `
-        light.exe `
-        -ErrorAction SilentlyContinue
+    Join-Path `
+        $wixBin `
+        "light.exe"
 
-if (
-    ($null -ne $candle) -and
-    ($null -ne $light)
-) {
+$bal =
+    Join-Path `
+        $wixBin `
+        "WixBalExtension.dll"
 
-    $wixBin =
-        Split-Path `
-            -Parent $candle.Source
-}
-else {
+$utf8 =
+    New-Object System.Text.UTF8Encoding($false)
 
-    $candidatos =
-        @(
-            "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin",
-            "${env:ProgramFiles(x86)}\WiX Toolset v3.11\bin",
-            "$env:ProgramFiles\WiX Toolset v3.14\bin",
-            "$env:ProgramFiles\WiX Toolset v3.11\bin"
-        )
 
-    foreach ($candidato in $candidatos) {
+Write-Host "============================================================"
+Write-Host " BUILD INSTALADOR GOMBETH FACTURA"
+Write-Host " MSI + WIX BURN"
+Write-Host "============================================================"
 
-        $candleCandidato =
-            Join-Path `
-                $candidato `
-                "candle.exe"
 
-        $lightCandidato =
-            Join-Path `
-                $candidato `
-                "light.exe"
+# ============================================================
+# 1. HERRAMIENTAS
+# ============================================================
 
-        $candleExiste =
-            Test-Path $candleCandidato
-
-        $lightExiste =
-            Test-Path $lightCandidato
-
-        if ($candleExiste -and $lightExiste) {
-
-            $wixBin =
-                $candidato
-
-            break
-        }
-    }
+if (-not (Test-Path $candle)) {
+    throw "No existe candle.exe."
 }
 
-if ($null -eq $wixBin) {
-    throw "No se encuentra WiX Toolset 3."
+if (-not (Test-Path $light)) {
+    throw "No existe light.exe."
+}
+
+if (-not (Test-Path $bal)) {
+    throw "No existe WixBalExtension.dll."
 }
 
 
@@ -110,9 +117,8 @@ if ($null -eq $wixBin) {
 # 2. RECONSTRUIR APP-IMAGE
 # ============================================================
 
-Write-Host "============================================================"
-Write-Host " GENERANDO APP-IMAGE ACTUALIZADA"
-Write-Host "============================================================"
+Write-Host ""
+Write-Host "Generando app-image..."
 
 & $buildAppImage
 
@@ -124,32 +130,67 @@ if (-not (Test-Path $appExe)) {
     throw "No existe Gombeth Factura.exe en la app-image."
 }
 
+Write-Host "App-image: OK"
+
 
 # ============================================================
-# 3. DIRECTORIO DE INSTALADOR
+# 3. PREPARAR BUILD LOCAL
 # ============================================================
 
-if (Test-Path $installerDir) {
+if (Test-Path $trabajo) {
 
     Remove-Item `
-        $installerDir `
+        $trabajo `
         -Recurse `
         -Force
 }
 
 New-Item `
     -ItemType Directory `
-    -Path $installerDir `
+    -Path $trabajo `
+    -Force |
+    Out-Null
+
+New-Item `
+    -ItemType Directory `
+    -Path $msiOut `
+    -Force |
+    Out-Null
+
+New-Item `
+    -ItemType Directory `
+    -Path $burnDir `
     -Force |
     Out-Null
 
 
+Copy-Item `
+    -Path $appImage `
+    -Destination $appImageLocal `
+    -Recurse `
+    -Force
+
+$appExeLocal =
+    Join-Path `
+        $appImageLocal `
+        "Gombeth Factura.exe"
+
+if (-not (Test-Path $appExeLocal)) {
+    throw "La copia local de la app-image ha fallado."
+}
+
+Write-Host "App-image local: OK"
+
+
 # ============================================================
-# 4. AÑADIR WIX AL PATH SOLO DURANTE EL BUILD
+# 4. GENERAR MSI
 # ============================================================
 
 $pathAnterior =
     $env:PATH
+
+$codigoMsi =
+    $null
 
 try {
 
@@ -159,26 +200,30 @@ try {
         $pathAnterior
 
     Write-Host ""
-    Write-Host "============================================================"
-    Write-Host " GENERANDO INSTALADOR EXE"
-    Write-Host "============================================================"
-    Write-Host "WiX:" $wixBin
-    Write-Host "jpackage:" $jpackage.Source
-    Write-Host ""
+    Write-Host "Generando MSI..."
 
     $argumentos =
         @(
             "--type",
-            "exe",
+            "msi",
 
             "--name",
             "Gombeth Factura",
 
+            "--app-version",
+            $version,
+
+            "--vendor",
+            "Gombeth Software Solutions",
+
             "--app-image",
-            $appImage,
+            $appImageLocal,
 
             "--dest",
-            $installerDir,
+            $msiOut,
+
+            "--temp",
+            $msiTemp,
 
             "--win-menu",
 
@@ -190,14 +235,13 @@ try {
             "--win-dir-chooser",
 
             "--win-upgrade-uuid",
-            $upgradeUuid
+            $upgradeUuidMsi
         )
 
     & $jpackage.Source @argumentos
 
-    if ($LASTEXITCODE -ne 0) {
-        throw "jpackage no pudo generar el instalador EXE."
-    }
+    $codigoMsi =
+        $LASTEXITCODE
 }
 finally {
 
@@ -205,61 +249,265 @@ finally {
         $pathAnterior
 }
 
+if ($codigoMsi -ne 0) {
+    throw "La generacion del MSI ha fallado."
+}
 
-# ============================================================
-# 5. VALIDAR RESULTADO
-# ============================================================
 
-$instaladores =
+$msis =
     @(
         Get-ChildItem `
-            $installerDir `
-            -Filter "*.exe" `
+            $msiOut `
+            -Filter "*.msi" `
             -File
     )
 
-if ($instaladores.Count -ne 1) {
-
-    Write-Host ""
-    Get-ChildItem `
-        $installerDir `
-        -Force
-
-    throw "Se esperaba exactamente un instalador EXE."
+if ($msis.Count -ne 1) {
+    throw "Se esperaba exactamente un MSI."
 }
 
-$installer =
-    $instaladores[0]
+$msi =
+    $msis[0]
 
-$tamanoMb =
+if ($msi.Length -lt 20MB) {
+    throw "El MSI generado parece incompleto."
+}
+
+Write-Host "MSI MB:" (
     [Math]::Round(
-        $installer.Length / 1MB,
+        $msi.Length / 1MB,
         2
     )
+)
 
-$hash =
-    Get-FileHash `
-        -Path $installer.FullName `
-        -Algorithm SHA256
+
+# ============================================================
+# 5. CREAR BUNDLE WIX BURN
+# ============================================================
+
+$wxs =
+    Join-Path `
+        $burnDir `
+        "GombethFacturaBundle.wxs"
+
+$wixobj =
+    Join-Path `
+        $burnDir `
+        "GombethFacturaBundle.wixobj"
+
+$exeLocal =
+    Join-Path `
+        $burnDir `
+        "Gombeth-Factura-Setup-$version.exe"
+
+$msiXml =
+    $msi.FullName.Replace(
+        "&",
+        "&amp;"
+    )
+
+$bundle = @"
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix
+    xmlns="http://schemas.microsoft.com/wix/2006/wi"
+    xmlns:bal="http://schemas.microsoft.com/wix/BalExtension">
+
+    <Bundle
+        Name="Gombeth Factura"
+        Version="$version.0"
+        Manufacturer="Gombeth Software Solutions"
+        UpgradeCode="{$upgradeUuidBundle}">
+
+        <BootstrapperApplicationRef
+            Id="WixStandardBootstrapperApplication.HyperlinkLicense">
+
+            <bal:WixStandardBootstrapperApplication
+                LicenseUrl="" />
+
+        </BootstrapperApplicationRef>
+
+        <Chain>
+            <MsiPackage
+                SourceFile="$msiXml"
+                DisplayInternalUI="yes"
+                Visible="yes" />
+        </Chain>
+
+    </Bundle>
+</Wix>
+"@
+
+[System.IO.File]::WriteAllText(
+    $wxs,
+    $bundle,
+    $utf8
+)
+
+
+# ============================================================
+# 6. COMPILAR BURN
+# ============================================================
+
+Write-Host ""
+Write-Host "Compilando bundle Burn..."
+
+& $candle `
+    -nologo `
+    -ext WixBalExtension `
+    -out $wixobj `
+    $wxs
+
+if ($LASTEXITCODE -ne 0) {
+    throw "candle.exe ha fallado."
+}
+
+
+& $light `
+    -nologo `
+    -ext WixBalExtension `
+    -out $exeLocal `
+    $wixobj
+
+if ($LASTEXITCODE -ne 0) {
+    throw "light.exe ha fallado."
+}
+
+if (-not (Test-Path $exeLocal)) {
+    throw "No se genero el instalador EXE."
+}
+
+$exeLocalItem =
+    Get-Item $exeLocal
+
+if ($exeLocalItem.Length -lt 20MB) {
+    throw "El instalador EXE generado parece incompleto."
+}
+
+Write-Host "EXE MB:" (
+    [Math]::Round(
+        $exeLocalItem.Length / 1MB,
+        2
+    )
+)
+
+
+# ============================================================
+# 7. COPIAR RESULTADOS A TARGET
+# ============================================================
+
+if (Test-Path $destino) {
+
+    Remove-Item `
+        $destino `
+        -Recurse `
+        -Force
+}
+
+New-Item `
+    -ItemType Directory `
+    -Path $destino `
+    -Force |
+    Out-Null
+
+
+$msiFinal =
+    Join-Path `
+        $destino `
+        $msi.Name
+
+$exeFinal =
+    Join-Path `
+        $destino `
+        $exeLocalItem.Name
+
+
+Copy-Item `
+    -Path $msi.FullName `
+    -Destination $msiFinal `
+    -Force
+
+Copy-Item `
+    -Path $exeLocal `
+    -Destination $exeFinal `
+    -Force
+
+
+$hashExeOrigen =
+    (
+        Get-FileHash `
+            $exeLocal `
+            -Algorithm SHA256
+    ).Hash
+
+$hashExeFinal =
+    (
+        Get-FileHash `
+            $exeFinal `
+            -Algorithm SHA256
+    ).Hash
+
+if ($hashExeOrigen -ne $hashExeFinal) {
+    throw "La copia final del EXE no coincide."
+}
+
+
+$hashMsiOrigen =
+    (
+        Get-FileHash `
+            $msi.FullName `
+            -Algorithm SHA256
+    ).Hash
+
+$hashMsiFinal =
+    (
+        Get-FileHash `
+            $msiFinal `
+            -Algorithm SHA256
+    ).Hash
+
+if ($hashMsiOrigen -ne $hashMsiFinal) {
+    throw "La copia final del MSI no coincide."
+}
+
+
+# ============================================================
+# 8. RESULTADO
+# ============================================================
 
 $firma =
     Get-AuthenticodeSignature `
-        -FilePath $installer.FullName
-
+        -FilePath $exeFinal
 
 Write-Host ""
 Write-Host "============================================================"
-Write-Host " INSTALADOR GENERADO"
+Write-Host " INSTALADOR WINDOWS GENERADO"
 Write-Host "============================================================"
-Write-Host "Fichero:" $installer.FullName
-Write-Host "Tamano MB:" $tamanoMb
-Write-Host "SHA256:" $hash.Hash
-Write-Host "Firma Authenticode:" $firma.Status
-Write-Host "Acceso directo escritorio: SI"
-Write-Host "Menu Inicio: SI"
-Write-Host "Selector directorio: SI"
-Write-Host "Instalacion ejecutada: NO"
-Write-Host "AEAT contactada: NO"
+Write-Host "EXE:" $exeFinal
+Write-Host "EXE MB:" (
+    [Math]::Round(
+        (Get-Item $exeFinal).Length / 1MB,
+        2
+    )
+)
+Write-Host "EXE SHA256:" $hashExeFinal
+Write-Host "Firma:" $firma.Status
+Write-Host "MSI:" $msiFinal
+Write-Host "MSI MB:" (
+    [Math]::Round(
+        (Get-Item $msiFinal).Length / 1MB,
+        2
+    )
+)
+Write-Host "MSI SHA256:" $hashMsiFinal
 Write-Host "============================================================"
 
-Write-Output $installer.FullName
+
+# ============================================================
+# 9. LIMPIEZA
+# ============================================================
+
+Remove-Item `
+    $trabajo `
+    -Recurse `
+    -Force `
+    -ErrorAction SilentlyContinue
