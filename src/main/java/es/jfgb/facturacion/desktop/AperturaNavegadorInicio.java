@@ -67,7 +67,7 @@ public class AperturaNavegadorInicio {
         }
 
         String url =
-                "http://127.1.0.0:"
+                "http://127.0.0.1:"
                         + puerto
                         + "/";
 

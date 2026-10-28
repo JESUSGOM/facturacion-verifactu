@@ -52,7 +52,7 @@ class AperturaNavegadorInicioTest {
         servicio.abrirAlEstarLista();
 
         assertEquals(
-                "http://127.1.0.0:8082/",
+                "http://127.0.0.1:8082/",
                 url.get()
         );
     }

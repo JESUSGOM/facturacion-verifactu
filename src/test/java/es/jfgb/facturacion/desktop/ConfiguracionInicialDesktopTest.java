@@ -139,4 +139,66 @@ class ConfiguracionInicialDesktopTest {
                 )
         );
     }
+
+    @Test
+    void configuracionDesktopActivaProduccionYLoopback() {
+
+        Properties propiedades =
+                ConfiguracionInicialDesktop
+                        .crearPropiedades(
+                                Map.of(
+                                        "dbUrl",
+                                        "jdbc:mysql://localhost:3306/prueba?sslMode=DISABLED",
+                                        "dbUsuario",
+                                        "usuario",
+                                        "dbPassword",
+                                        "password",
+                                        "nombreRazon",
+                                        "Gombeth Test",
+                                        "nif",
+                                        "B12345678",
+                                        "idSistema",
+                                        "GF",
+                                        "version",
+                                        "1.0.0"
+                                )
+                        );
+
+        assertEquals(
+                "prod,desktop",
+                propiedades.getProperty(
+                        "spring.profiles.active"
+                )
+        );
+
+        assertEquals(
+                "127.0.0.1",
+                propiedades.getProperty(
+                        "server.address"
+                )
+        );
+
+        assertFalse(
+                Boolean.parseBoolean(
+                        propiedades.getProperty(
+                                "verifactu.envio-habilitado"
+                        )
+                )
+        );
+
+        assertFalse(
+                Boolean.parseBoolean(
+                        propiedades.getProperty(
+                                "verifactu.consulta-habilitada"
+                        )
+                )
+        );
+
+        assertEquals(
+                "PRUEBAS",
+                propiedades.getProperty(
+                        "verifactu.qr.entorno"
+                )
+        );
+    }
 }

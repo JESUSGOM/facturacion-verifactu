@@ -133,11 +133,14 @@ $jpackageArgs =
         "--add-modules",
         "ALL-MODULE-PATH",
 
-        "--java-options",
+                "--java-options",
         "-Dgombeth.desktop.abrir-navegador=true",
 
         "--java-options",
-        "-Dserver.address=127.1.0.0",
+        "-Dspring.profiles.active=prod,desktop",
+
+        "--java-options",
+        "-Dserver.address=127.0.0.1",
 
         "--java-options",
         "-Dspring.jpa.hibernate.ddl-auto=validate",

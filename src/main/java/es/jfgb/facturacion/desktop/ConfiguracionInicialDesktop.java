@@ -221,7 +221,7 @@ public final class ConfiguracionInicialDesktop {
                 HttpServer.create(
                         new InetSocketAddress(
                                 InetAddress.getByName(
-                                        "127.1.0.0"
+                                        "127.0.0.1"
                                 ),
                                 puerto
                         ),
@@ -248,7 +248,7 @@ public final class ConfiguracionInicialDesktop {
         try {
 
             abrirNavegador(
-                    "http://127.1.0.0:"
+                    "http://127.0.0.1:"
                             + puerto
                             + "/configuracion-inicial"
             );
@@ -436,8 +436,13 @@ public final class ConfiguracionInicialDesktop {
                 new Properties();
 
         propiedades.setProperty(
+                "spring.profiles.active",
+                "prod,desktop"
+        );
+
+        propiedades.setProperty(
                 "server.address",
-                "127.1.0.0"
+                "127.0.0.1"
         );
 
         propiedades.setProperty(

@@ -84,8 +84,9 @@ $argumentos =
     @(
         "-jar",
         "`"$jar`"",
-        "--spring.config.additional-location=$configUri",
-        "--server.address=127.1.0.0",
+                "--spring.config.additional-location=$configUri",
+        "--spring.profiles.active=prod,desktop",
+        "--server.address=127.0.0.1",
         "--server.port=$Port",
         "--spring.jpa.hibernate.ddl-auto=validate",
         "--spring.flyway.enabled=false",
@@ -182,7 +183,7 @@ if (-not $arrancado) {
 if ($AbrirNavegador) {
 
     Start-Process `
-        "http://127.1.0.0:$Port/"
+        "http://127.0.0.1:$Port/"
 }
 
 
