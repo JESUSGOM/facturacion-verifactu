@@ -462,7 +462,7 @@ public final class ConfiguracionInicialDesktop {
 
         propiedades.setProperty(
                 "spring.datasource.password",
-                dbPassword
+                ProteccionDpapiWindows.proteger(dbPassword)
         );
 
         propiedades.setProperty(
@@ -656,7 +656,7 @@ public final class ConfiguracionInicialDesktop {
         return resultado;
     }
 
-    private static void guardarConfiguracion(
+    static void guardarConfiguracion(
             Path configuracion,
             Properties propiedades)
             throws IOException {

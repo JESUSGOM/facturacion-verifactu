@@ -81,10 +81,21 @@ class ConfiguracionInicialDesktopTest {
                 )
         );
 
-        assertEquals(
-                "password",
+        String passwordProtegido =
                 propiedades.getProperty(
                         "spring.datasource.password"
+                );
+
+        assertFalse(
+                "password".equals(
+                        passwordProtegido
+                )
+        );
+
+        assertEquals(
+                "password",
+                ProteccionDpapiWindows.desproteger(
+                        passwordProtegido
                 )
         );
 

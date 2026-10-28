@@ -1,6 +1,7 @@
 package es.jfgb.facturacion;
 
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
+import es.jfgb.facturacion.desktop.CredencialesDesktop;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -12,6 +13,10 @@ public class BackendApplication {
             throws Exception {
 
         ConfiguracionInicialDesktop.prepararSiNecesario(
+                args
+        );
+
+        CredencialesDesktop.prepararSiNecesario(
                 args
         );
 
