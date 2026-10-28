@@ -120,6 +120,19 @@ class ConfiguracionInicialDesktopTest {
         );
 
         assertEquals(
+                "S",
+                propiedades.getProperty(
+                        "verifactu.sistema.solo-verifactu"
+                )
+        );
+
+        assertEquals(
+                "S",
+                propiedades.getProperty(
+                        "verifactu.sistema.multi-ot"
+                )
+        );
+        assertEquals(
                 "PRUEBAS",
                 propiedades.getProperty(
                         "verifactu.qr.entorno"

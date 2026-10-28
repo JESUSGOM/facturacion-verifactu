@@ -507,7 +507,7 @@ public final class ConfiguracionInicialDesktop {
 
         propiedades.setProperty(
                 "verifactu.sistema.multi-ot",
-                "N"
+                "S"
         );
 
         propiedades.setProperty(

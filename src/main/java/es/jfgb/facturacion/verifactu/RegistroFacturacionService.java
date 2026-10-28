@@ -1980,6 +1980,31 @@ public class RegistroFacturacionService {
         );
     }
 
+
+    @Transactional(readOnly = true)
+    public RegistroFacturacionResponse obtenerPorFactura(
+            Long empresaId,
+            Long facturaId,
+            TipoRegistroFacturacion tipoRegistro) {
+
+        RegistroFacturacion registro =
+                registroRepository
+                        .findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+                                facturaId,
+                                empresaId,
+                                tipoRegistro
+                        )
+                        .orElseThrow(() ->
+                                new ResponseStatusException(
+                                        HttpStatus.INTERNAL_SERVER_ERROR,
+                                        "No se ha encontrado el registro "
+                                                + "VERI*FACTU generado"
+                                ));
+
+        return convertir(
+                registro
+        );
+    }
     private RegistroFacturacionResponse convertir(
             RegistroFacturacion registro) {
 

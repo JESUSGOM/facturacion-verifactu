@@ -48,6 +48,35 @@ public class ServicioEnvioVerifactu {
         );
     }
 
+
+    /**
+     * Comprueba que la instalacion puede operar en modo
+     * exclusivamente VERI*FACTU antes de emitir una factura
+     * definitiva.
+     *
+     * No toca la base de datos y no realiza ninguna llamada
+     * a AEAT.
+     */
+    public void comprobarDisponible() {
+
+        if (!envioHabilitado) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "El envio VERI*FACTU esta deshabilitado "
+                            + "por configuracion"
+            );
+        }
+
+        if (provider.bloqueaEnvio()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No existe ningun proveedor VERI*FACTU "
+                            + "habilitado para el perfil actual"
+            );
+        }
+    }
     private void enviar(
             Long empresaId,
             Long registroId,

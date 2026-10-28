@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.factura;
 
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -17,6 +18,9 @@ public class FacturaController {
 
     private final FacturaPdfService facturaPdfService;
 
+    private FacturaVerifactuOperacionService
+            facturaVerifactuOperacionService;
+
     public FacturaController(
             FacturaService facturaService,
             FacturaPdfService facturaPdfService) {
@@ -28,6 +32,22 @@ public class FacturaController {
                 facturaPdfService;
     }
 
+
+    /**
+     * En la aplicacion Spring completa este servicio fuerza el
+     * circuito exclusivamente VERI*FACTU.
+     *
+     * required=false conserva los tests unitarios historicos
+     * que instancian directamente el controlador.
+     */
+    @Autowired
+    void setFacturaVerifactuOperacionService(
+            FacturaVerifactuOperacionService
+                    facturaVerifactuOperacionService) {
+
+        this.facturaVerifactuOperacionService =
+                facturaVerifactuOperacionService;
+    }
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public FacturaResponse crear(
@@ -188,6 +208,19 @@ public class FacturaController {
             @PathVariable Long empresaId,
             @PathVariable Long facturaId) {
 
+        if (facturaVerifactuOperacionService != null) {
+
+            return facturaVerifactuOperacionService
+                    .emitir(
+                            empresaId,
+                            facturaId
+                    );
+        }
+
+        /*
+         * Solo se utiliza en tests unitarios historicos que
+         * instancian el controlador fuera de Spring.
+         */
         return facturaService.emitir(
                 empresaId,
                 facturaId
@@ -207,8 +240,23 @@ public class FacturaController {
     public FacturaResponse anular(
             @PathVariable Long empresaId,
             @PathVariable Long facturaId,
-            @Valid @RequestBody AnulacionFacturaRequest request) {
+            @Valid @RequestBody
+            AnulacionFacturaRequest request) {
 
+        if (facturaVerifactuOperacionService != null) {
+
+            return facturaVerifactuOperacionService
+                    .anular(
+                            empresaId,
+                            facturaId,
+                            request
+                    );
+        }
+
+        /*
+         * Solo se utiliza en tests unitarios historicos que
+         * instancian el controlador fuera de Spring.
+         */
         return facturaService.anular(
                 empresaId,
                 facturaId,
