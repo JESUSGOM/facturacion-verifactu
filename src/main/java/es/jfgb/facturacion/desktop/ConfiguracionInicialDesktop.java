@@ -404,34 +404,6 @@ public final class ConfiguracionInicialDesktop {
                         "La contraseña MySQL es obligatoria."
                 );
 
-        String nombreRazon =
-                obligatorio(
-                        datos,
-                        "nombreRazon",
-                        "La razón social del sistema es obligatoria."
-                );
-
-        String nif =
-                obligatorio(
-                        datos,
-                        "nif",
-                        "El NIF del sistema es obligatorio."
-                );
-
-        String idSistema =
-                obligatorio(
-                        datos,
-                        "idSistema",
-                        "El identificador del sistema es obligatorio."
-                );
-
-        String version =
-                obligatorio(
-                        datos,
-                        "version",
-                        "La versión del sistema es obligatoria."
-                );
-
         Properties propiedades =
                 new Properties();
 
@@ -482,37 +454,37 @@ public final class ConfiguracionInicialDesktop {
 
         propiedades.setProperty(
                 "verifactu.sistema.nombre-razon",
-                nombreRazon
+                IdentidadProductorSif.NOMBRE_RAZON
         );
 
         propiedades.setProperty(
                 "verifactu.sistema.nif",
-                nif
+                IdentidadProductorSif.NIF
         );
 
         propiedades.setProperty(
                 "verifactu.sistema.nombre-sistema",
-                "Gombeth Factura"
+                IdentidadProductorSif.NOMBRE_SISTEMA
         );
 
         propiedades.setProperty(
                 "verifactu.sistema.id-sistema",
-                idSistema
+                IdentidadProductorSif.ID_SISTEMA
         );
 
         propiedades.setProperty(
                 "verifactu.sistema.version",
-                version
+                IdentidadProductorSif.VERSION
         );
 
         propiedades.setProperty(
                 "verifactu.sistema.solo-verifactu",
-                "S"
+                IdentidadProductorSif.SOLO_VERIFACTU
         );
 
         propiedades.setProperty(
                 "verifactu.sistema.multi-ot",
-                "S"
+                IdentidadProductorSif.MULTI_OT
         );
 
         propiedades.setProperty(
@@ -879,26 +851,15 @@ public final class ConfiguracionInicialDesktop {
                         <input name="dbPassword"
                                type="password"
                                required>
+                        <h2>Sistema VERI*FACTU</h2>
 
-                        <h2>Identificación del sistema</h2>
-
-                        <label>Nombre / razón social</label>
-                        <input name="nombreRazon"
-                               required>
-
-                        <label>NIF</label>
-                        <input name="nif"
-                               required>
-
-                        <label>Identificador del sistema</label>
-                        <input name="idSistema"
-                               value="GF"
-                               required>
-
-                        <label>Versión</label>
-                        <input name="version"
-                               value="{{VERSION}}"
-                               required>
+                        <div class="seguridad">
+                            Productor: Jesús Francisco Gómez Bethencourt<br>
+                            NIF: 42086955Z<br>
+                            Producto: Gombeth Factura<br>
+                            Identificador SIF: GF<br>
+                            Versión: 1.0.0
+                        </div>
 
                         <div class="seguridad">
                             La comunicación real con AEAT permanecerá

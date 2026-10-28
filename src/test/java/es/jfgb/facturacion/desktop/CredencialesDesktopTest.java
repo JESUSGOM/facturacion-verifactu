@@ -196,6 +196,123 @@ class CredencialesDesktopTest {
         );
     }
 
+    @Test
+    void corrigeIdentidadProductorManipulada()
+            throws Exception {
+
+        requerirWindows();
+
+        Path configuracion =
+                temporal.resolve(
+                        "application.properties"
+                );
+
+        Properties propiedades =
+                propiedadesDesktop(
+                        ProteccionDpapiWindows.proteger(
+                                "clave-prueba"
+                        )
+                );
+
+        propiedades.setProperty(
+                "verifactu.sistema.nombre-razon",
+                "PRODUCTOR MANIPULADO"
+        );
+
+        propiedades.setProperty(
+                "verifactu.sistema.nif",
+                "X0000000X"
+        );
+
+        propiedades.setProperty(
+                "verifactu.sistema.nombre-sistema",
+                "OTRO PROGRAMA"
+        );
+
+        propiedades.setProperty(
+                "verifactu.sistema.id-sistema",
+                "XX"
+        );
+
+        propiedades.setProperty(
+                "verifactu.sistema.version",
+                "999.999"
+        );
+
+        propiedades.setProperty(
+                "verifactu.sistema.solo-verifactu",
+                "N"
+        );
+
+        propiedades.setProperty(
+                "verifactu.sistema.multi-ot",
+                "N"
+        );
+
+        guardar(
+                configuracion,
+                propiedades
+        );
+
+        CredencialesDesktop.preparar(
+                configuracion,
+                new String[0]
+        );
+
+        Properties resultado =
+                cargar(
+                        configuracion
+                );
+
+        assertEquals(
+                IdentidadProductorSif.NOMBRE_RAZON,
+                resultado.getProperty(
+                        "verifactu.sistema.nombre-razon"
+                )
+        );
+
+        assertEquals(
+                IdentidadProductorSif.NIF,
+                resultado.getProperty(
+                        "verifactu.sistema.nif"
+                )
+        );
+
+        assertEquals(
+                IdentidadProductorSif.NOMBRE_SISTEMA,
+                resultado.getProperty(
+                        "verifactu.sistema.nombre-sistema"
+                )
+        );
+
+        assertEquals(
+                IdentidadProductorSif.ID_SISTEMA,
+                resultado.getProperty(
+                        "verifactu.sistema.id-sistema"
+                )
+        );
+
+        assertEquals(
+                IdentidadProductorSif.VERSION,
+                resultado.getProperty(
+                        "verifactu.sistema.version"
+                )
+        );
+
+        assertEquals(
+                "S",
+                resultado.getProperty(
+                        "verifactu.sistema.solo-verifactu"
+                )
+        );
+
+        assertEquals(
+                "S",
+                resultado.getProperty(
+                        "verifactu.sistema.multi-ot"
+                )
+        );
+    }
     private static Properties propiedadesDesktop(
             String password) {
 

@@ -70,6 +70,11 @@ public final class CredencialesDesktop {
             return;
         }
 
+        boolean configuracionModificada =
+                IdentidadProductorSif.aplicar(
+                        propiedades
+                );
+
         String passwordAlmacenado =
                 propiedades.getProperty(
                         CLAVE_PASSWORD
@@ -79,6 +84,16 @@ public final class CredencialesDesktop {
                 passwordAlmacenado == null
                         || passwordAlmacenado.isEmpty()
         ) {
+
+            if (configuracionModificada) {
+
+                ConfiguracionInicialDesktop
+                        .guardarConfiguracion(
+                                configuracion,
+                                propiedades
+                        );
+            }
+
             return;
         }
 
@@ -109,6 +124,11 @@ public final class CredencialesDesktop {
                                     passwordClaro
                             )
             );
+
+            configuracionModificada = true;
+        }
+
+        if (configuracionModificada) {
 
             ConfiguracionInicialDesktop
                     .guardarConfiguracion(
