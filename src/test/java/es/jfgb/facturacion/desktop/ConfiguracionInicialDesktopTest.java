@@ -58,7 +58,7 @@ class ConfiguracionInicialDesktopTest {
                         .crearPropiedades(
                                 Map.of(
                                         "dbUrl",
-                                        "jdbc:mysql://localhost:3306/prueba?sslMode=DISABLED",
+                                        "valor-ignorado",
                                         "dbUsuario",
                                         "usuario",
                                         "dbPassword",
@@ -75,9 +75,16 @@ class ConfiguracionInicialDesktopTest {
                         );
 
         assertEquals(
-                "jdbc:mysql://localhost:3306/prueba?sslMode=DISABLED",
+                ConfianzaMysqlDesktop.urlBase(),
                 propiedades.getProperty(
                         "spring.datasource.url"
+                )
+        );
+
+        assertEquals(
+                "gombeth_app",
+                propiedades.getProperty(
+                        "spring.datasource.username"
                 )
         );
 
@@ -159,7 +166,7 @@ class ConfiguracionInicialDesktopTest {
                         .crearPropiedades(
                                 Map.of(
                                         "dbUrl",
-                                        "jdbc:mysql://localhost:3306/prueba?sslMode=DISABLED",
+                                        "valor-ignorado",
                                         "dbUsuario",
                                         "usuario",
                                         "dbPassword",

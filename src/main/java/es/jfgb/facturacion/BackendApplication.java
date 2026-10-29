@@ -1,6 +1,7 @@
 package es.jfgb.facturacion;
 
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
+import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
 import es.jfgb.facturacion.desktop.CredencialesDesktop;
 
 import org.springframework.boot.SpringApplication;
@@ -13,6 +14,9 @@ public class BackendApplication {
             throws Exception {
 
         ConfiguracionInicialDesktop.prepararSiNecesario(
+                args
+        );
+        ConfianzaMysqlDesktop.prepararSiNecesario(
                 args
         );
 

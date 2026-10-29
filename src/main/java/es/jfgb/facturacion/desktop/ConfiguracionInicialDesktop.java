@@ -373,29 +373,10 @@ public final class ConfiguracionInicialDesktop {
             Map<String, String> datos) {
 
         String dbUrl =
-                obligatorio(
-                        datos,
-                        "dbUrl",
-                        "La URL JDBC de MySQL es obligatoria."
-                );
-
-        if (
-                !dbUrl.startsWith(
-                        "jdbc:mysql://"
-                )
-        ) {
-
-            throw new IllegalArgumentException(
-                    "La URL debe comenzar por jdbc:mysql://"
-            );
-        }
+                ConfianzaMysqlDesktop.urlBase();
 
         String dbUsuario =
-                obligatorio(
-                        datos,
-                        "dbUsuario",
-                        "El usuario MySQL es obligatorio."
-                );
+                ConfianzaMysqlDesktop.USUARIO;
 
         String dbPassword =
                 obligatorioSinRecortar(
@@ -838,14 +819,12 @@ public final class ConfiguracionInicialDesktop {
 
                         <h2>Base de datos MySQL</h2>
 
-                        <label>URL JDBC</label>
-                        <input name="dbUrl"
-                               required
-                               placeholder="jdbc:mysql://servidor:3306/base?sslMode=REQUIRED">
-
-                        <label>Usuario MySQL</label>
-                        <input name="dbUsuario"
-                               required>
+                        <div class="seguridad">
+                            Servidor MySQL: mysql-8401.dinaserver.com<br>
+                            Base de datos: FacturacionGombethTLS<br>
+                            Usuario: gombeth_app<br>
+                            Seguridad: TLS con VERIFY_CA
+                        </div>
 
                         <label>Contraseña MySQL</label>
                         <input name="dbPassword"

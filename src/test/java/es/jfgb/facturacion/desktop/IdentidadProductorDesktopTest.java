@@ -32,7 +32,7 @@ class IdentidadProductorDesktopTest {
                         .crearPropiedades(
                                 Map.of(
                                         "dbUrl",
-                                        "jdbc:mysql://localhost:3306/prueba?sslMode=DISABLED",
+                                        "valor-ignorado",
                                         "dbUsuario",
                                         "usuario",
                                         "dbPassword",

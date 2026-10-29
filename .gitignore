@@ -51,6 +51,8 @@ application-private.properties
 *.key
 *.crt
 *.cer
+# CA publica fijada para MySQL 8.4 de Gombeth Factura
+!src/main/resources/tls/mysql84-dinahosting-ca.cer
 *.der
 
 ### Logs locales ###
