@@ -79,7 +79,7 @@ class FacturaServiceF3EmitirTest {
         );
 
         empresa.setNif(
-                "B12345678"
+                "B12345674"
         );
 
         empresa.setRazonSocial(
@@ -456,7 +456,7 @@ class FacturaServiceF3EmitirTest {
         );
 
         assertEquals(
-                "B12345678",
+                "B12345674",
                 factura.getEmpresaNif()
         );
 

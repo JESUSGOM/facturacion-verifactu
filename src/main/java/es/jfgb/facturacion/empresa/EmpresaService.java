@@ -25,6 +25,11 @@ public class EmpresaService {
         String nif =
                 normalizarNif(request.getNif());
 
+        validarNifEspanolSiProcede(
+                request.getCodigoPais(),
+                nif
+        );
+
         if (empresaRepository.existsByNif(nif)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -62,6 +67,11 @@ public class EmpresaService {
 
         String nif =
                 normalizarNif(request.getNif());
+
+        validarNifEspanolSiProcede(
+                request.getCodigoPais(),
+                nif
+        );
 
         if (!nif.equalsIgnoreCase(
                 empresa.getNif()
@@ -182,6 +192,27 @@ public class EmpresaService {
         );
     }
 
+    private void validarNifEspanolSiProcede(
+            String codigoPais,
+            String nif) {
+
+        if (!"ES".equalsIgnoreCase(
+                codigoPais
+        )) {
+
+            return;
+        }
+
+        if (!NifEspanolValidator.esValido(
+                nif
+        )) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El NIF/CIF espanol no es valido"
+            );
+        }
+    }
     private String normalizarNif(String nif) {
 
         return nif.trim().toUpperCase();

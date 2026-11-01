@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.verifactu;
 
 import es.jfgb.facturacion.verifactu.provider.EnvioVerifactuInciertoException;
+import es.jfgb.facturacion.verifactu.provider.EnvioVerifactuRechazadoException;
 import es.jfgb.facturacion.verifactu.provider.ResultadoEnvioVerifactu;
 import es.jfgb.facturacion.verifactu.provider.VerifactuProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -160,6 +161,25 @@ public class ServicioEnvioVerifactu {
                                         registro
                                 );
                     };
+
+        } catch (EnvioVerifactuRechazadoException e) {
+
+            /*
+             * AEAT ha contestado expresamente.
+             * No existe incertidumbre sobre el resultado.
+             */
+            estadoEnvioService.registrarError(
+                    empresaId,
+                    registroId,
+                    nombreProveedor,
+                    e
+            );
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    e.getMessage(),
+                    e
+            );
 
         } catch (EnvioVerifactuInciertoException e) {
 

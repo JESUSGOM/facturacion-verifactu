@@ -4,6 +4,7 @@ import es.jfgb.facturacion.cliente.Cliente;
 import es.jfgb.facturacion.cliente.ClienteRepository;
 import es.jfgb.facturacion.empresa.Empresa;
 import es.jfgb.facturacion.empresa.EmpresaRepository;
+import es.jfgb.facturacion.empresa.NifEspanolValidator;
 import es.jfgb.facturacion.empresa.TratamientoFiscal;
 import es.jfgb.facturacion.empresa.TipoImpuesto;
 import es.jfgb.facturacion.producto.Producto;
@@ -1653,6 +1654,26 @@ public class FacturaService {
             );
         }
 
+        /*
+         * Ultima barrera del emisor antes de consumir
+         * numeracion fiscal.
+         *
+         * Protege tambien borradores antiguos creados antes
+         * de incorporar la validacion al mantenimiento de
+         * empresas.
+         */
+        if ("ES".equalsIgnoreCase(
+                factura.getEmpresa().getCodigoPais()
+        )
+                && !NifEspanolValidator.esValido(
+                        factura.getEmpresa().getNif()
+                )) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El NIF/CIF espanol de la empresa emisora no es valido"
+            );
+        }
         if (factura.getLineas() == null
                 || factura.getLineas().isEmpty()) {
 

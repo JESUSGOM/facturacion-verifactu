@@ -10,6 +10,8 @@ import es.jfgb.facturacion.verifactu.provider.EnvioVerifactuInciertoException;
 import es.jfgb.facturacion.verifactu.provider.EstadoResultadoEnvioVerifactu;
 import es.jfgb.facturacion.verifactu.provider.ResultadoEnvioVerifactu;
 import es.jfgb.facturacion.verifactu.provider.VerifactuProvider;
+import es.jfgb.facturacion.verifactu.provider.EnvioVerifactuRechazadoException;
+import jakarta.xml.ws.soap.SOAPFaultException;
 
 import java.util.List;
 
@@ -277,6 +279,24 @@ public class AeatVerifactuProvider
                             peticion.getCabecera(),
                             registroFactura
                     );
+
+        } catch (SOAPFaultException e) {
+
+            String detalle =
+                    e.getMessage();
+
+            if (detalle == null
+                    || detalle.isBlank()) {
+
+                detalle =
+                        "SOAP Fault sin detalle";
+            }
+
+            throw new EnvioVerifactuRechazadoException(
+                    "AEAT rechazo la peticion: "
+                            + detalle,
+                    e
+            );
 
         } catch (EnvioVerifactuInciertoException e) {
 

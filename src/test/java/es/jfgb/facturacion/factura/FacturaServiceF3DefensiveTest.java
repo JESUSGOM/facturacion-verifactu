@@ -71,6 +71,19 @@ class FacturaServiceF3DefensiveTest {
                 true
         );
 
+        /*
+         * Identidad fiscal valida para que este test llegue
+         * al control que realmente pretende comprobar:
+         * F3 no puede utilizar serie simplificada.
+         */
+        empresa.setCodigoPais(
+                "ES"
+        );
+
+        empresa.setNif(
+                "A12345674"
+        );
+
         Cliente cliente =
                 mock(
                         Cliente.class

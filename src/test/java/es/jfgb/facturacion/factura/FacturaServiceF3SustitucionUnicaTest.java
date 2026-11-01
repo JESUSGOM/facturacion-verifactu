@@ -73,6 +73,14 @@ class FacturaServiceF3SustitucionUnicaTest {
                 true
         );
 
+        empresa.setCodigoPais(
+                "ES"
+        );
+
+        empresa.setNif(
+                "A12345674"
+        );
+
         Cliente cliente =
                 mock(
                         Cliente.class
