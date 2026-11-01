@@ -1713,6 +1713,21 @@ public class FacturaService {
             );
         }
 
+        /*
+         * Ultima sincronizacion fiscal del destinatario.
+         *
+         * Un cliente puede haberse modificado despues de crear
+         * el borrador. La F1 debe congelar los datos fiscales
+         * vigentes justo antes de consumir numeracion y crear
+         * el registro VERI*FACTU.
+         */
+        if (factura.getTipoFactura() == TipoFactura.F1) {
+
+            copiarDatosCliente(
+                    factura,
+                    factura.getCliente()
+            );
+        }
         for (FacturaLinea linea : factura.getLineas()) {
 
             if (linea.getProducto() != null
