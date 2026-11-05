@@ -100,7 +100,7 @@ class ConfianzaMysqlDesktopTest {
     }
 
     @Test
-    void ignoraUrlYUsuarioExternos() {
+    void ignoraUrlExternaYRespetaUsuarioFormulario() {
 
         Properties propiedades =
                 ConfiguracionInicialDesktop
@@ -123,9 +123,16 @@ class ConfianzaMysqlDesktopTest {
         );
 
         assertEquals(
-                "gombeth_app",
+                "administrador",
                 propiedades.getProperty(
                         "spring.datasource.username"
+                )
+        );
+
+        assertEquals(
+                "administrador",
+                ConfianzaMysqlDesktop.resolverUsuario(
+                        propiedades
                 )
         );
     }

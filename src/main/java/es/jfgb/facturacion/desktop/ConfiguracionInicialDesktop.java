@@ -376,7 +376,11 @@ public final class ConfiguracionInicialDesktop {
                 ConfianzaMysqlDesktop.urlBase();
 
         String dbUsuario =
-                ConfianzaMysqlDesktop.USUARIO;
+                obligatorio(
+                        datos,
+                        "dbUsuario",
+                        "El usuario MySQL es obligatorio."
+                );
 
         String dbPassword =
                 obligatorioSinRecortar(
@@ -822,9 +826,15 @@ public final class ConfiguracionInicialDesktop {
                         <div class="seguridad">
                             Servidor MySQL: mysql-8401.dinaserver.com<br>
                             Base de datos: FacturacionGombethTLS<br>
-                            Usuario: gombeth_app<br>
                             Seguridad: TLS con VERIFY_CA
                         </div>
+
+                        <label>Usuario MySQL</label>
+                        <input name="dbUsuario"
+                               type="text"
+                               value="gombeth_app"
+                               autocomplete="username"
+                               required>
 
                         <label>Contraseña MySQL</label>
                         <input name="dbPassword"

@@ -82,7 +82,7 @@ class ConfiguracionInicialDesktopTest {
         );
 
         assertEquals(
-                "gombeth_app",
+                "usuario",
                 propiedades.getProperty(
                         "spring.datasource.username"
                 )

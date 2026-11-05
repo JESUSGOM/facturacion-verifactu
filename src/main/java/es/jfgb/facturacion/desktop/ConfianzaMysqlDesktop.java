@@ -83,7 +83,7 @@ public final class ConfianzaMysqlDesktop {
 
             System.setProperty(
                     "spring.datasource.username",
-                    USUARIO
+                    usuarioConfigurado(localAppData)
             );
 
             System.setProperty(
@@ -109,6 +109,68 @@ public final class ConfianzaMysqlDesktop {
                     e
             );
         }
+    }
+
+    static String resolverUsuario(
+            Properties propiedades) {
+
+        if (propiedades == null) {
+            return USUARIO;
+        }
+
+        String usuario =
+                propiedades.getProperty(
+                        "spring.datasource.username"
+                );
+
+        if (
+                usuario == null
+                        || usuario.isBlank()
+        ) {
+            return USUARIO;
+        }
+
+        return usuario.trim();
+    }
+
+    static String usuarioConfigurado(
+            String localAppData) {
+
+        Path configuracion =
+                ConfiguracionInicialDesktop
+                        .rutaConfiguracion(
+                                localAppData
+                        );
+
+        if (!Files.isRegularFile(configuracion)) {
+            return USUARIO;
+        }
+
+        Properties propiedades =
+                new Properties();
+
+        try (
+                Reader reader =
+                        Files.newBufferedReader(
+                                configuracion,
+                                StandardCharsets.UTF_8
+                        )
+        ) {
+
+            propiedades.load(reader);
+        }
+        catch (IOException e) {
+
+            throw new IllegalStateException(
+                    "No se ha podido leer "
+                            + "el usuario MySQL configurado.",
+                    e
+            );
+        }
+
+        return resolverUsuario(
+                propiedades
+        );
     }
 
     static String urlBase() {
