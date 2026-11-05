@@ -710,7 +710,7 @@ public final class ConfiguracionInicialDesktop {
         String version =
                 System.getProperty(
                         "jpackage.app-version",
-                        "1.0.0"
+                        "1.0.2.0"
                 );
 
         String bloqueError =
@@ -847,7 +847,7 @@ public final class ConfiguracionInicialDesktop {
                             NIF: 42086955Z<br>
                             Producto: Gombeth Factura<br>
                             Identificador SIF: GF<br>
-                            Versión: 1.0.0
+                            Versión: 1.0.2.0
                         </div>
 
                         <div class="seguridad">
