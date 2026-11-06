@@ -1,6 +1,10 @@
 package es.jfgb.facturacion.tenant;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -26,4 +30,18 @@ public interface InstalacionRepository
     List<Instalacion>
     findAllByEmpresa_IdAndActivaTrueOrderByIdAsc(
             Long empresaId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(
+            attributePaths = "empresa"
+    )
+    @Query("""
+            SELECT i
+            FROM Instalacion i
+            WHERE i.uuid = :uuid
+              AND i.activa = true
+            """)
+    Optional<Instalacion>
+    findActivaConBloqueoPorUuid(
+            @Param("uuid") String uuid);
 }
