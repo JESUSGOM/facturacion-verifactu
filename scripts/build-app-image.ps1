@@ -98,6 +98,48 @@ Copy-Item `
     -Force
 
 
+# ============================================================
+# PERFILES SPRING DEL APP-IMAGE
+#
+# Por defecto se conserva la distribucion segura habitual:
+#     prod,desktop
+#
+# Para construir expresamente una imagen de validacion del
+# contexto AEAT de produccion:
+#
+#     GOMBETH_SPRING_PROFILES=prod,desktop,aeat-prod
+#
+# Este selector NO habilita envio ni consulta AEAT.
+# ============================================================
+
+$springProfiles =
+    if (
+        [string]::IsNullOrWhiteSpace(
+            $env:GOMBETH_SPRING_PROFILES
+        )
+    ) {
+        "prod,desktop"
+    }
+    else {
+        $env:GOMBETH_SPRING_PROFILES.Trim()
+    }
+
+$perfilesPermitidos =
+    @(
+        "prod,desktop",
+        "prod,desktop,aeat-prod"
+    )
+
+if ($springProfiles -notin $perfilesPermitidos) {
+
+    throw (
+        "Perfiles Spring no autorizados para app-image: " +
+        $springProfiles
+    )
+}
+
+Write-Host "Perfiles Spring app-image : $springProfiles"
+Write-Host ""
 $jpackageArgs =
     @(
         "--type",
@@ -137,7 +179,7 @@ $jpackageArgs =
         "-Dgombeth.desktop.abrir-navegador=true",
 
         "--java-options",
-        "-Dspring.profiles.active=prod,desktop",
+        "-Dspring.profiles.active=$springProfiles",
 
         "--java-options",
         "-Dserver.address=127.0.0.1",
