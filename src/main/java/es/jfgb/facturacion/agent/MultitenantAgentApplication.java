@@ -38,7 +38,8 @@ import org.springframework.context.annotation.Import;
 )
 @Import({
         DesktopProdHttpSecurityConfiguration.class,
-        AperturaNavegadorInicio.class
+        AperturaNavegadorInicio.class,
+        AgenteEstadoController.class
 })
 public class MultitenantAgentApplication {
 }
