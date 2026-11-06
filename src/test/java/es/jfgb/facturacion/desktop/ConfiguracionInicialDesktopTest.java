@@ -10,6 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class ConfiguracionInicialDesktopTest {
+    private static final String HUELLA_CERTIFICADO_PRUEBA =
+            "AABBCCDDEEFF00112233445566778899"
+                    + "AABBCCDDEEFF00112233445566778899";
 
     @Test
     void construyeRutaDentroDeLocalAppData() {
@@ -63,6 +66,8 @@ class ConfiguracionInicialDesktopTest {
                                         "usuario",
                                         "dbPassword",
                                         "password",
+                                        "certificadoSha256",
+                                        HUELLA_CERTIFICADO_PRUEBA,
                                         "nombreRazon",
                                         "Gombeth Test",
                                         "nif",
@@ -105,6 +110,13 @@ class ConfiguracionInicialDesktopTest {
                         passwordProtegido
                 )
         );
+        assertEquals(
+                HUELLA_CERTIFICADO_PRUEBA,
+                propiedades.getProperty(
+                        "verifactu.aeat.certificado.sha256"
+                )
+        );
+
 
         assertEquals(
                 "validate",
@@ -171,6 +183,8 @@ class ConfiguracionInicialDesktopTest {
                                         "usuario",
                                         "dbPassword",
                                         "password",
+                                        "certificadoSha256",
+                                        HUELLA_CERTIFICADO_PRUEBA,
                                         "nombreRazon",
                                         "Gombeth Test",
                                         "nif",

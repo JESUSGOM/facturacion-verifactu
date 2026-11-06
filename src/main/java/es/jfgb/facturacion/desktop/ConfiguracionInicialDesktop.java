@@ -336,6 +336,15 @@ public final class ConfiguracionInicialDesktop {
                     parsearFormulario(
                             cuerpo
                     );
+            datos.put(
+                    "certificadoSha256",
+                    CertificadosAeatDesktop
+                            .validarSeleccion(
+                                    datos.get(
+                                            "certificadoSha256"
+                                    )
+                            )
+            );
 
             Properties propiedades =
                     crearPropiedades(
@@ -388,6 +397,15 @@ public final class ConfiguracionInicialDesktop {
                         "dbPassword",
                         "La contraseña MySQL es obligatoria."
                 );
+        String certificadoSha256 =
+                CertificadosAeatDesktop
+                        .normalizarHuella(
+                                obligatorio(
+                                        datos,
+                                        "certificadoSha256",
+                                        "Debe seleccionar un certificado AEAT."
+                                )
+                        );
 
         Properties propiedades =
                 new Properties();
@@ -474,7 +492,7 @@ public final class ConfiguracionInicialDesktop {
 
         propiedades.setProperty(
                 "verifactu.aeat.certificado.sha256",
-                ""
+                certificadoSha256
         );
 
         /*
@@ -703,6 +721,69 @@ public final class ConfiguracionInicialDesktop {
             );
         }
     }
+    private static String opcionesCertificadosAeat() {
+
+        try {
+
+            var certificados =
+                    CertificadosAeatDesktop.listar();
+
+            if (certificados.isEmpty()) {
+
+                return """
+                        <option value="" disabled selected>
+                            No se encontraron certificados vigentes
+                            con clave privada en Windows-MY
+                        </option>
+                        """;
+            }
+
+            StringBuilder opciones =
+                    new StringBuilder(
+                            """
+                            <option value="" disabled selected>
+                                Seleccione un certificado
+                            </option>
+                            """
+                    );
+
+            for (
+                    CertificadosAeatDesktop
+                            .CertificadoDisponible certificado
+                    : certificados
+            ) {
+
+                opciones
+                        .append(
+                                "<option value=\""
+                        )
+                        .append(
+                                certificado.huellaSha256()
+                        )
+                        .append(
+                                "\">"
+                        )
+                        .append(
+                                escaparHtml(
+                                        certificado.descripcion()
+                                )
+                        )
+                        .append(
+                                "</option>"
+                        );
+            }
+
+            return opciones.toString();
+        }
+        catch (IllegalStateException e) {
+
+            return """
+                    <option value="" disabled selected>
+                        No se pudo acceder al almacen Windows-MY
+                    </option>
+                    """;
+        }
+    }
 
     private static String formulario(
             String error) {
@@ -849,6 +930,27 @@ public final class ConfiguracionInicialDesktop {
                             Identificador SIF: GF<br>
                             Versión: 1.0.2.0
                         </div>
+                        <h2>Certificado AEAT</h2>
+
+                        <label>Certificado para VERI*FACTU</label>
+
+                        <select name="certificadoSha256"
+                                required
+                                style="width:100%;
+                                       padding:11px;
+                                       margin:6px 0 18px 0;
+                                       border:1px solid #cbd5e1;
+                                       border-radius:8px;
+                                       background:white;">
+                            {{CERTIFICADOS_AEAT}}
+                        </select>
+
+                        <div class="seguridad">
+                            Solo se muestran certificados vigentes
+                            del almacen personal Windows-MY que
+                            disponen de clave privada.
+                        </div>
+
 
                         <div class="seguridad">
                             La comunicación real con AEAT permanecerá
@@ -873,6 +975,10 @@ public final class ConfiguracionInicialDesktop {
                         escaparHtml(
                                 version
                         )
+                )
+                .replace(
+                        "{{CERTIFICADOS_AEAT}}",
+                        opcionesCertificadosAeat()
                 );
     }
 

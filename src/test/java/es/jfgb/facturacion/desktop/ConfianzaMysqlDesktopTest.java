@@ -11,6 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConfianzaMysqlDesktopTest {
+    private static final String HUELLA_CERTIFICADO_PRUEBA =
+            "AABBCCDDEEFF00112233445566778899"
+                    + "AABBCCDDEEFF00112233445566778899";
 
     @Test
     void fijaServidorBaseYUsuario() {
@@ -111,7 +114,9 @@ class ConfianzaMysqlDesktopTest {
                                         "dbUsuario",
                                         "administrador",
                                         "dbPassword",
-                                        "password"
+                                        "password",
+                                        "certificadoSha256",
+                                        HUELLA_CERTIFICADO_PRUEBA
                                 )
                         );
 
