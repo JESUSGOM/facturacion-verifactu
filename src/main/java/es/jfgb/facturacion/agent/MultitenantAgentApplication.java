@@ -61,10 +61,12 @@ public class MultitenantAgentApplication {
 
     @Bean
     EstadoInstalacionCentralService estadoInstalacionCentralService(
-            FabricaClienteBackendCentral fabrica) {
+            FabricaClienteBackendCentral fabrica,
+            tools.jackson.databind.json.JsonMapper jsonMapper) {
 
         return new EstadoInstalacionCentralService(
-                fabrica
+                fabrica,
+                jsonMapper
         );
     }
 }
