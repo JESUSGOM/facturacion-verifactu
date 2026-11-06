@@ -49,4 +49,13 @@ public class MultitenantAgentApplication {
 
         return new JdkHttpTransporteBackendCentral();
     }
+
+    @Bean
+    FabricaClienteBackendCentral fabricaClienteBackendCentral(
+            ClienteBackendCentral.Transporte transporte) {
+
+        return new FabricaClienteBackendCentral(
+                transporte
+        );
+    }
 }
