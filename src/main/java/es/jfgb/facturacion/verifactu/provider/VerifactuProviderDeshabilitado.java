@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  * No realiza ninguna comunicacion externa.
  */
 @Component
-@Profile("!dev & !aeat-pre")
+@Profile("!dev & !aeat-pre & !aeat-prod")
 public class VerifactuProviderDeshabilitado
         implements VerifactuProvider {
 
