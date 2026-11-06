@@ -924,15 +924,15 @@ public final class ConfiguracionInicialDesktop {
                         <h2>Sistema VERI*FACTU</h2>
 
                         <div class="seguridad">
-                            Productor: Jesús Francisco Gómez Bethencourt<br>
+                            Productor del sistema informático (SIF): Jesús Francisco Gómez Bethencourt<br>
                             NIF: 42086955Z<br>
                             Producto: Gombeth Factura<br>
                             Identificador SIF: GF<br>
                             Versión: 1.0.2.0
                         </div>
-                        <h2>Certificado AEAT</h2>
+                        <h2>Certificado para comunicaciones con AEAT</h2>
 
-                        <label>Certificado para VERI*FACTU</label>
+                        <label>Certificado del emisor o representante autorizado</label>
 
                         <select name="certificadoSha256"
                                 required
@@ -946,9 +946,13 @@ public final class ConfiguracionInicialDesktop {
                         </select>
 
                         <div class="seguridad">
-                            Solo se muestran certificados vigentes
-                            del almacen personal Windows-MY que
-                            disponen de clave privada.
+                            Seleccione el certificado del emisor de las
+                            facturas o de su representante autorizado.
+                            Debe estar vigente y disponer de clave privada.
+                            Gombeth Factura no copia ni almacena el
+                            certificado ni su clave privada; únicamente
+                            guarda su huella SHA-256 para identificarlo
+                            en el almacen personal Windows-MY.
                         </div>
 
 
