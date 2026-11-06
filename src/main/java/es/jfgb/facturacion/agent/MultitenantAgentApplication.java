@@ -58,4 +58,13 @@ public class MultitenantAgentApplication {
                 transporte
         );
     }
+
+    @Bean
+    EstadoInstalacionCentralService estadoInstalacionCentralService(
+            FabricaClienteBackendCentral fabrica) {
+
+        return new EstadoInstalacionCentralService(
+                fabrica
+        );
+    }
 }
