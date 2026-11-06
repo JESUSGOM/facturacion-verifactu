@@ -32,7 +32,7 @@ import java.util.List;
  * GOMBETH_HTTP_PASSWORD
  */
 @Configuration
-@Profile("prod & !desktop & !aeat-pre")
+@Profile("prod & !desktop & !aeat-pre & !multitenant-central")
 public class ProdHttpSecurityConfiguration {
 
     private final String httpUser;
