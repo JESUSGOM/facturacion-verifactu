@@ -1,6 +1,13 @@
 package es.jfgb.facturacion.agent;
 
+import es.jfgb.facturacion.desktop.ConfiguracionAgenteDesktop;
+import es.jfgb.facturacion.desktop.IdentidadInstalacionDesktop;
+
+import java.io.IOException;
 import java.lang.reflect.Method;
+import java.net.URI;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.sql.DataSource;
 
@@ -11,53 +18,25 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import tools.jackson.databind.json.JsonMapper;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class AgenteEstadoControllerTest {
 
-    @Test
-    void respuestaLocalNoExponeCredenciales() {
+    private static final String UUID_TEXTO =
+            "11111111-1111-1111-1111-111111111111";
 
-        AgenteEstadoController controller =
-                new AgenteEstadoController();
+    private static final UUID UUID_INSTALACION =
+            UUID.fromString(
+                    UUID_TEXTO
+            );
 
-        AgenteEstadoController.EstadoAgenteResponse respuesta =
-                controller.estado();
-
-        assertEquals(
-                "multitenant-agent",
-                respuesta.modo()
-        );
-
-        assertEquals(
-                false,
-                respuesta.accesoDirectoBaseDatos()
-        );
-
-        String texto =
-                respuesta.toString()
-                        .toLowerCase();
-
-        assertEquals(
-                false,
-                texto.contains(
-                        "token"
-                )
-        );
-
-        assertEquals(
-                false,
-                texto.contains(
-                        "password"
-                )
-        );
-    }
+    private static final String TOKEN =
+            "token-ficticio-no-exponer";
 
     @Test
-    void endpointTienePerfilYRutaEsperados()
+    void endpointMantienePerfilYRutaLocal()
             throws Exception {
 
         Profile profile =
@@ -118,7 +97,221 @@ class AgenteEstadoControllerTest {
     }
 
     @Test
-    void contextoAgenteRegistraApiSinDataSource() {
+    void devuelveEstadoCentralAsociadoSinExponerToken()
+            throws Exception {
+
+        AtomicInteger transportes =
+                new AtomicInteger();
+
+        AgenteEstadoController controller =
+                controllerConRespuesta(
+                        200,
+                        """
+                        {
+                          "uuid":
+                            "11111111-1111-1111-1111-111111111111",
+                          "empresaId": 16,
+                          "asociada": true
+                        }
+                        """,
+                        transportes
+                );
+
+        AgenteEstadoController.EstadoAgenteResponse respuesta =
+                controller.estado();
+
+        assertEquals(
+                1,
+                transportes.get()
+        );
+
+        assertEquals(
+                "multitenant-agent",
+                respuesta.modo()
+        );
+
+        assertFalse(
+                respuesta.accesoDirectoBaseDatos()
+        );
+
+        assertEquals(
+                UUID_INSTALACION,
+                respuesta.uuid()
+        );
+
+        assertEquals(
+                16L,
+                respuesta.empresaId()
+        );
+
+        assertTrue(
+                respuesta.asociada()
+        );
+
+        String json =
+                JsonMapper.builder()
+                        .build()
+                        .writeValueAsString(
+                                respuesta
+                        );
+
+        assertTrue(
+                json.contains(
+                        "\"modo\":\"multitenant-agent\""
+                )
+        );
+
+        assertTrue(
+                json.contains(
+                        "\"empresaId\":16"
+                )
+        );
+
+        assertTrue(
+                json.contains(
+                        "\"asociada\":true"
+                )
+        );
+
+        assertFalse(
+                json.contains(
+                        TOKEN
+                )
+        );
+
+        assertFalse(
+                json.toLowerCase()
+                        .contains(
+                                "token"
+                        )
+        );
+
+        assertFalse(
+                json.toLowerCase()
+                        .contains(
+                                "password"
+                        )
+        );
+    }
+
+    @Test
+    void devuelveEstadoCentralNoAsociado()
+            throws Exception {
+
+        AtomicInteger transportes =
+                new AtomicInteger();
+
+        AgenteEstadoController controller =
+                controllerConRespuesta(
+                        200,
+                        """
+                        {
+                          "uuid":
+                            "11111111-1111-1111-1111-111111111111",
+                          "empresaId": null,
+                          "asociada": false
+                        }
+                        """,
+                        transportes
+                );
+
+        AgenteEstadoController.EstadoAgenteResponse respuesta =
+                controller.estado();
+
+        assertEquals(
+                1,
+                transportes.get()
+        );
+
+        assertEquals(
+                UUID_INSTALACION,
+                respuesta.uuid()
+        );
+
+        assertNull(
+                respuesta.empresaId()
+        );
+
+        assertFalse(
+                respuesta.asociada()
+        );
+    }
+
+    @Test
+    void constructorNoConsultaCentral() {
+
+        AtomicInteger transportes =
+                new AtomicInteger();
+
+        AgenteEstadoController controller =
+                controllerConRespuesta(
+                        200,
+                        """
+                        {
+                          "uuid":
+                            "11111111-1111-1111-1111-111111111111",
+                          "empresaId": null,
+                          "asociada": false
+                        }
+                        """,
+                        transportes
+                );
+
+        assertNotNull(
+                controller
+        );
+
+        assertEquals(
+                0,
+                transportes.get()
+        );
+    }
+
+    @Test
+    void errorCentralSePropagaSinConvertirseEnEstadoFalso() {
+
+        AtomicInteger transportes =
+                new AtomicInteger();
+
+        AgenteEstadoController controller =
+                controllerConRespuesta(
+                        401,
+                        """
+                        {
+                          "error": "no autorizado"
+                        }
+                        """,
+                        transportes
+                );
+
+        IOException error =
+                assertThrows(
+                        IOException.class,
+                        controller::estado
+                );
+
+        assertEquals(
+                1,
+                transportes.get()
+        );
+
+        assertTrue(
+                error.getMessage()
+                        .contains(
+                                "HTTP 401"
+                        )
+        );
+
+        assertFalse(
+                error.getMessage()
+                        .contains(
+                                TOKEN
+                        )
+        );
+    }
+
+    @Test
+    void contextoAgenteRegistraControllerSinClienteEagerNiDataSource() {
 
         WebApplicationContextRunner runner =
                 new WebApplicationContextRunner()
@@ -147,28 +340,73 @@ class AgenteEstadoControllerTest {
                     );
 
                     assertEquals(
+                            1,
+                            context.getBeanNamesForType(
+                                    EstadoInstalacionCentralService.class
+                            ).length
+                    );
+
+                    assertEquals(
+                            0,
+                            context.getBeanNamesForType(
+                                    ClienteBackendCentral.class
+                            ).length
+                    );
+
+                    assertEquals(
                             0,
                             context.getBeanNamesForType(
                                     DataSource.class
                             ).length
                     );
-
-                    AgenteEstadoController controller =
-                            context.getBean(
-                                    AgenteEstadoController.class
-                            );
-
-                    assertEquals(
-                            "multitenant-agent",
-                            controller.estado().modo()
-                    );
-
-                    assertEquals(
-                            false,
-                            controller.estado()
-                                    .accesoDirectoBaseDatos()
-                    );
                 }
+        );
+    }
+
+    private static AgenteEstadoController
+    controllerConRespuesta(
+            int estadoHttp,
+            String cuerpo,
+            AtomicInteger transportes) {
+
+        FabricaClienteBackendCentral fabrica =
+                new FabricaClienteBackendCentral(
+                        solicitud -> {
+
+                            transportes.incrementAndGet();
+
+                            return new ClienteBackendCentral.Respuesta(
+                                    estadoHttp,
+                                    cuerpo
+                            );
+                        },
+                        AgenteEstadoControllerTest
+                                ::configuracion
+                );
+
+        EstadoInstalacionCentralService servicio =
+                new EstadoInstalacionCentralService(
+                        fabrica,
+                        JsonMapper.builder()
+                                .build()
+                );
+
+        return new AgenteEstadoController(
+                servicio
+        );
+    }
+
+    private static ConfiguracionAgenteDesktop.Configuracion
+    configuracion() {
+
+        return new ConfiguracionAgenteDesktop.Configuracion(
+                URI.create(
+                        "https://central.example.test"
+                ),
+                new IdentidadInstalacionDesktop.Credencial(
+                        UUID_TEXTO,
+                        TOKEN
+                )
         );
     }
 }
