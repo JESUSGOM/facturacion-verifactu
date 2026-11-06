@@ -20,14 +20,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Transporte HTTP endurecido para AEAT PRE.
+ * Transporte HTTP endurecido para los endpoints VERI*FACTU
+ * expresamente autorizados.
  *
  * Impide que HttpURLConnection siga automaticamente una
  * redireccion HTTP recibida durante una operacion SOAP.
  *
  * La factory solo sustituye el transporte cuando el destino
- * inicial coincide exactamente con el endpoint AEAT PRE
- * autorizado.
+ * inicial coincide exactamente con PRE o PRODUCCION.
  */
 public final class AeatNoRedirectTransportTubeFactory
         extends TransportTubeFactory {
@@ -36,7 +36,7 @@ public final class AeatNoRedirectTransportTubeFactory
     public Tube doCreate(
             @NotNull ClientTubeAssemblerContext context) {
 
-        if (!esEndpointAeatPre(
+        if (!esEndpointAeatAutorizado(
                 context.getAddress()
         )) {
             return null;
@@ -48,12 +48,33 @@ public final class AeatNoRedirectTransportTubeFactory
         );
     }
 
+    static boolean esEndpointAeatAutorizado(
+            EndpointAddress endpoint) {
+
+        return esEndpointAeatPre(
+                endpoint
+        ) || esEndpointAeatProduccion(
+                endpoint
+        );
+    }
+
     static boolean esEndpointAeatPre(
             EndpointAddress endpoint) {
 
         return endpoint != null
                 && AeatEndpointPreproduccionValidator
                         .ENDPOINT_PRE
+                        .equals(
+                                endpoint.toString()
+                        );
+    }
+
+    static boolean esEndpointAeatProduccion(
+            EndpointAddress endpoint) {
+
+        return endpoint != null
+                && AeatEndpointProduccionValidator
+                        .ENDPOINT_PRODUCCION
                         .equals(
                                 endpoint.toString()
                         );
@@ -134,10 +155,10 @@ public final class AeatNoRedirectTransportTubeFactory
                                         .openConnection();
 
                 /*
-                 * Cerrojo importante:
+                 * Cerrojo por conexion.
                  *
-                 * la decision se aplica a ESTA conexion,
-                 * no globalmente a HttpURLConnection.
+                 * No modifica la configuracion global de
+                 * HttpURLConnection.
                  */
                 connection.setInstanceFollowRedirects(
                         false
@@ -149,7 +170,7 @@ public final class AeatNoRedirectTransportTubeFactory
 
                 throw new WebServiceException(
                         "No se pudo abrir la conexion HTTP "
-                                + "protegida hacia AEAT PRE",
+                                + "protegida hacia AEAT",
                         e
                 );
             }
