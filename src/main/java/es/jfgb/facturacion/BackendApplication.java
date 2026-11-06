@@ -1,5 +1,6 @@
 package es.jfgb.facturacion;
 
+import es.jfgb.facturacion.agent.MultitenantAgentApplication;
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
 import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
 import es.jfgb.facturacion.desktop.CredencialesDesktop;
@@ -14,31 +15,68 @@ public class BackendApplication {
     public static void main(String[] args)
             throws Exception {
 
+        Class<?> fuenteSpring =
+                fuenteSpring(
+                        args
+                );
+
         /*
-         * El agente multitenant no debe conocer ni preparar
-         * credenciales de la BBDD central.
+         * El agente local utiliza deliberadamente un contexto
+         * Spring independiente.
          *
-         * El arranque desktop legado se conserva intacto
-         * mientras termina la migracion arquitectonica.
+         * Debe salir por esta rama antes de cualquier preparacion
+         * de MySQL del desktop legado.
          */
-        if (!PerfilMultitenantAgent.activo(args)) {
+        if (
+                MultitenantAgentApplication.class.equals(
+                        fuenteSpring
+                )
+        ) {
 
-            ConfiguracionInicialDesktop.prepararSiNecesario(
+            SpringApplication.run(
+                    fuenteSpring,
                     args
             );
 
-            ConfianzaMysqlDesktop.prepararSiNecesario(
-                    args
-            );
-
-            CredencialesDesktop.prepararSiNecesario(
-                    args
-            );
+            return;
         }
 
-        SpringApplication.run(
-                BackendApplication.class,
+        /*
+         * Flujo desktop existente.
+         *
+         * Se conserva intacta la preparacion de configuracion,
+         * confianza TLS MySQL y credenciales locales.
+         */
+        ConfiguracionInicialDesktop.prepararSiNecesario(
                 args
         );
+
+        ConfianzaMysqlDesktop.prepararSiNecesario(
+                args
+        );
+
+        CredencialesDesktop.prepararSiNecesario(
+                args
+        );
+
+        SpringApplication.run(
+                fuenteSpring,
+                args
+        );
+    }
+
+    static Class<?> fuenteSpring(
+            String[] args) {
+
+        if (
+                PerfilMultitenantAgent.activo(
+                        args
+                )
+        ) {
+
+            return MultitenantAgentApplication.class;
+        }
+
+        return BackendApplication.class;
     }
 }
