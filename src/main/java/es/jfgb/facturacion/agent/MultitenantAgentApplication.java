@@ -10,6 +10,7 @@ import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfigur
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
@@ -42,4 +43,10 @@ import org.springframework.context.annotation.Import;
         AgenteEstadoController.class
 })
 public class MultitenantAgentApplication {
+
+    @Bean
+    ClienteBackendCentral.Transporte transporteBackendCentral() {
+
+        return new JdkHttpTransporteBackendCentral();
+    }
 }
