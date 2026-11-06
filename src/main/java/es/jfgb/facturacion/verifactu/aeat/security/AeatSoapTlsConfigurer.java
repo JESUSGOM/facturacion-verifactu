@@ -9,7 +9,7 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocketFactory;
 
 @Component
-@Profile("aeat-pre & !dev")
+@Profile({"aeat-pre & !dev", "aeat-prod & !dev"})
 public class AeatSoapTlsConfigurer {
 
     private final AeatSslContextFactory sslContextFactory;

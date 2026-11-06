@@ -13,7 +13,7 @@ import java.util.HexFormat;
 import java.util.Locale;
 
 @Component
-@Profile("aeat-pre & !dev")
+@Profile({"aeat-pre & !dev", "aeat-prod & !dev"})
 public class AeatCertificadoWindowsSelector {
 
     private static final String WINDOWS_MY = "Windows-MY";
