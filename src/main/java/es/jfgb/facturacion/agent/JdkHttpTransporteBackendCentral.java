@@ -112,16 +112,30 @@ public final class JdkHttpTransporteBackendCentral
                 "La solicitud es obligatoria"
         );
 
-        if (
-                !"GET".equals(
-                        solicitud.metodo()
-                )
-        ) {
+        String metodo =
+                solicitud.metodo();
 
-            throw new IllegalArgumentException(
-                    "El transporte actual solo permite GET"
-            );
-        }
+        HttpRequest.BodyPublisher cuerpo =
+                switch (metodo) {
+
+                    case "GET",
+                            "DELETE" ->
+                            HttpRequest.BodyPublishers.noBody();
+
+                    case "POST",
+                            "PUT",
+                            "PATCH" ->
+                            HttpRequest.BodyPublishers.ofString(
+                                    solicitud.cuerpo(),
+                                    StandardCharsets.UTF_8
+                            );
+
+                    default ->
+                            throw new IllegalArgumentException(
+                                    "Metodo HTTP no permitido: "
+                                            + metodo
+                            );
+                };
 
         URI uri =
                 Objects.requireNonNull(
@@ -158,11 +172,14 @@ public final class JdkHttpTransporteBackendCentral
                         .timeout(
                                 TIMEOUT_PETICION
                         )
-                        .GET();
+                        .method(
+                                metodo,
+                                cuerpo
+                        );
 
         for (
                 Map.Entry<String, String> cabecera :
-                solicitud.cabeceras().entrySet()
+                        solicitud.cabeceras().entrySet()
         ) {
 
             builder.header(
@@ -173,7 +190,6 @@ public final class JdkHttpTransporteBackendCentral
 
         return builder.build();
     }
-
     @FunctionalInterface
     interface Ejecutador {
 

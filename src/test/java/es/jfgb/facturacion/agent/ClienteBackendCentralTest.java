@@ -173,7 +173,7 @@ class ClienteBackendCentralTest {
     }
 
     @Test
-    void rechazaTraversalQueryYFragmento() {
+    void rechazaTraversalYFragmentoPeroPermiteQuery() {
 
         ClienteBackendCentral cliente =
                 clienteSinRed();
@@ -186,12 +186,14 @@ class ClienteBackendCentralTest {
                         )
         );
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () ->
-                        cliente.crearSolicitudGet(
-                                "/api/empresas?empresaId=1"
-                        )
+        ClienteBackendCentral.Solicitud solicitud =
+                cliente.crearSolicitudGet(
+                        "/api/empresas?empresaId=1"
+                );
+
+        assertEquals(
+                "empresaId=1",
+                solicitud.uri().getQuery()
         );
 
         assertThrows(
@@ -202,7 +204,6 @@ class ClienteBackendCentralTest {
                         )
         );
     }
-
     @Test
     void rechazaBackendCentralNoHttps() {
 

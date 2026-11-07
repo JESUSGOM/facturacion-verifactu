@@ -6,6 +6,7 @@ import es.jfgb.facturacion.desktop.IdentidadInstalacionDesktop;
 import java.io.IOException;
 import java.net.URI;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -27,6 +28,9 @@ public final class ClienteBackendCentral {
 
     private static final String CABECERA_ACCEPT =
             "Accept";
+
+    private static final String CABECERA_CONTENT_TYPE =
+            "Content-Type";
 
     private static final String APPLICATION_JSON =
             "application/json";
@@ -61,15 +65,115 @@ public final class ClienteBackendCentral {
             String rutaApi)
             throws IOException, InterruptedException {
 
-        return transporte.ejecutar(
-                crearSolicitudGet(
-                        rutaApi
+        return ejecutar(
+                crearSolicitud(
+                        "GET",
+                        rutaApi,
+                        ""
                 )
         );
     }
 
+    public Respuesta post(
+            String rutaApi,
+            String cuerpoJson)
+            throws IOException, InterruptedException {
+
+        return ejecutar(
+                crearSolicitud(
+                        "POST",
+                        rutaApi,
+                        cuerpoJson
+                )
+        );
+    }
+
+    public Respuesta put(
+            String rutaApi,
+            String cuerpoJson)
+            throws IOException, InterruptedException {
+
+        return ejecutar(
+                crearSolicitud(
+                        "PUT",
+                        rutaApi,
+                        cuerpoJson
+                )
+        );
+    }
+
+    public Respuesta patch(
+            String rutaApi,
+            String cuerpoJson)
+            throws IOException, InterruptedException {
+
+        return ejecutar(
+                crearSolicitud(
+                        "PATCH",
+                        rutaApi,
+                        cuerpoJson
+                )
+        );
+    }
+
+    public Respuesta delete(
+            String rutaApi)
+            throws IOException, InterruptedException {
+
+        return ejecutar(
+                crearSolicitud(
+                        "DELETE",
+                        rutaApi,
+                        ""
+                )
+        );
+    }
+
+    private Respuesta ejecutar(
+            Solicitud solicitud)
+            throws IOException, InterruptedException {
+
+        return transporte.ejecutar(
+                solicitud
+        );
+    }
     Solicitud crearSolicitudGet(
             String rutaApi) {
+
+        return crearSolicitud(
+                "GET",
+                rutaApi,
+                ""
+        );
+    }
+
+    Solicitud crearSolicitud(
+            String metodo,
+            String rutaApi,
+            String cuerpo) {
+
+        String metodoNormalizado =
+                validarMetodo(
+                        metodo
+                );
+
+        String cuerpoNormalizado =
+                cuerpo == null
+                        ? ""
+                        : cuerpo;
+
+        if (
+                (
+                        "GET".equals(metodoNormalizado)
+                                || "DELETE".equals(metodoNormalizado)
+                )
+                        && !cuerpoNormalizado.isEmpty()
+        ) {
+
+            throw new IllegalArgumentException(
+                    "GET y DELETE no admiten cuerpo"
+            );
+        }
 
         URI uri =
                 construirUri(
@@ -98,13 +202,25 @@ public final class ClienteBackendCentral {
                 APPLICATION_JSON
         );
 
+        if (
+                "POST".equals(metodoNormalizado)
+                        || "PUT".equals(metodoNormalizado)
+                        || "PATCH".equals(metodoNormalizado)
+        ) {
+
+            cabeceras.put(
+                    CABECERA_CONTENT_TYPE,
+                    APPLICATION_JSON
+            );
+        }
+
         return new Solicitud(
-                "GET",
+                metodoNormalizado,
                 uri,
-                cabeceras
+                cabeceras,
+                cuerpoNormalizado
         );
     }
-
     static URI construirUri(
             URI baseUrl,
             String rutaApi) {
@@ -123,16 +239,13 @@ public final class ClienteBackendCentral {
             );
         }
 
-        String valor =
-                rutaApi.trim();
-
         URI relativa;
 
         try {
 
             relativa =
                     URI.create(
-                            valor
+                            rutaApi.trim()
                     );
         }
         catch (IllegalArgumentException e) {
@@ -146,7 +259,6 @@ public final class ClienteBackendCentral {
         if (
                 relativa.isAbsolute()
                         || relativa.getRawAuthority() != null
-                        || relativa.getQuery() != null
                         || relativa.getFragment() != null
         ) {
 
@@ -157,6 +269,9 @@ public final class ClienteBackendCentral {
 
         String path =
                 relativa.getPath();
+
+        String rawPath =
+                relativa.getRawPath();
 
         if (
                 path == null
@@ -173,13 +288,39 @@ public final class ClienteBackendCentral {
             );
         }
 
+        if (
+                rawPath == null
+                        || rawPath.contains("\\")
+        ) {
+
+            throw new IllegalArgumentException(
+                    "La ruta API contiene separadores no permitidos"
+            );
+        }
+
+        String rawPathMinusculas =
+                rawPath.toLowerCase(
+                        Locale.ROOT
+                );
+
+        if (
+                rawPathMinusculas.contains("%2e")
+                        || rawPathMinusculas.contains("%2f")
+                        || rawPathMinusculas.contains("%5c")
+        ) {
+
+            throw new IllegalArgumentException(
+                    "La ruta API contiene segmentos codificados no permitidos"
+            );
+        }
+
         URI normalizada =
                 relativa.normalize();
 
         if (
                 !Objects.equals(
-                        path,
-                        normalizada.getPath()
+                        rawPath,
+                        normalizada.getRawPath()
                 )
         ) {
 
@@ -193,6 +334,41 @@ public final class ClienteBackendCentral {
         );
     }
 
+    private static String validarMetodo(
+            String metodo) {
+
+        if (
+                metodo == null
+                        || metodo.isBlank()
+        ) {
+
+            throw new IllegalArgumentException(
+                    "El metodo es obligatorio"
+            );
+        }
+
+        String normalizado =
+                metodo.trim()
+                        .toUpperCase(
+                                Locale.ROOT
+                        );
+
+        return switch (normalizado) {
+
+            case "GET",
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE" ->
+                    normalizado;
+
+            default ->
+                    throw new IllegalArgumentException(
+                            "Metodo HTTP no permitido: "
+                                    + normalizado
+                    );
+        };
+    }
     private static void validarBaseCentral(
             URI baseUrl) {
 
@@ -283,19 +459,28 @@ public final class ClienteBackendCentral {
     public record Solicitud(
             String metodo,
             URI uri,
-            Map<String, String> cabeceras) {
+            Map<String, String> cabeceras,
+            String cuerpo) {
+
+        public Solicitud(
+                String metodo,
+                URI uri,
+                Map<String, String> cabeceras) {
+
+            this(
+                    metodo,
+                    uri,
+                    cabeceras,
+                    ""
+            );
+        }
 
         public Solicitud {
 
-            if (
-                    metodo == null
-                            || metodo.isBlank()
-            ) {
-
-                throw new IllegalArgumentException(
-                        "El metodo es obligatorio"
-                );
-            }
+            metodo =
+                    validarMetodo(
+                            metodo
+                    );
 
             Objects.requireNonNull(
                     uri,
@@ -311,6 +496,23 @@ public final class ClienteBackendCentral {
                     Map.copyOf(
                             cabeceras
                     );
+
+            if (cuerpo == null) {
+                cuerpo = "";
+            }
+
+            if (
+                    (
+                            "GET".equals(metodo)
+                                    || "DELETE".equals(metodo)
+                    )
+                            && !cuerpo.isEmpty()
+            ) {
+
+                throw new IllegalArgumentException(
+                        "GET y DELETE no admiten cuerpo"
+                );
+            }
         }
 
         @Override
@@ -322,6 +524,8 @@ public final class ClienteBackendCentral {
                     + uri
                     + ", cabeceras="
                     + cabeceras.keySet()
+                    + ", cuerpoPresente="
+                    + !cuerpo.isEmpty()
                     + "]";
         }
     }

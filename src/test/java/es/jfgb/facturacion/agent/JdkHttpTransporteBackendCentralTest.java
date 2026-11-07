@@ -189,7 +189,7 @@ class JdkHttpTransporteBackendCentralTest {
     }
 
     @Test
-    void rechazaMetodoNoHabilitado() {
+    void aceptaPostHabilitado() {
 
         ClienteBackendCentral.Solicitud solicitud =
                 new ClienteBackendCentral.Solicitud(
@@ -197,19 +197,30 @@ class JdkHttpTransporteBackendCentralTest {
                         URI.create(
                                 "https://central.example.test/api/test"
                         ),
-                        Map.of()
+                        Map.of(
+                                "Content-Type",
+                                "application/json"
+                        ),
+                        "{\"ok\":true}"
                 );
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () ->
-                        JdkHttpTransporteBackendCentral
-                                .crearPeticion(
-                                        solicitud
-                                )
+        HttpRequest peticion =
+                JdkHttpTransporteBackendCentral
+                        .crearPeticion(
+                                solicitud
+                        );
+
+        assertEquals(
+                "POST",
+                peticion.method()
+        );
+
+        assertTrue(
+                peticion.bodyPublisher()
+                        .orElseThrow()
+                        .contentLength() > 0
         );
     }
-
     @Test
     void contextoAgenteRegistraTransporteSinDataSource() {
 
