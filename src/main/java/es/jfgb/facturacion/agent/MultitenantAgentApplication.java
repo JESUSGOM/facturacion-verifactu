@@ -41,7 +41,8 @@ import org.springframework.context.annotation.Import;
         DesktopProdHttpSecurityConfiguration.class,
         AperturaNavegadorInicio.class,
         AgenteEstadoController.class,
-        AgenteMaestrosProxyController.class
+        AgenteMaestrosProxyController.class,
+        AgenteFacturasProxyController.class
 })
 public class MultitenantAgentApplication {
 
