@@ -44,7 +44,8 @@ import org.springframework.context.annotation.Import;
         AgenteMaestrosProxyController.class,
         AgenteFacturasProxyController.class,
         AgenteDocumentosFacturaProxyController.class,
-        AgenteEmisionFacturaProxyController.class
+        AgenteEmisionFacturaProxyController.class,
+        AgenteRegistrosFacturacionProxyController.class
 })
 public class MultitenantAgentApplication {
 
