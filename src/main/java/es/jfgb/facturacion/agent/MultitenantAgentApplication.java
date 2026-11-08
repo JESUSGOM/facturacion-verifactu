@@ -42,7 +42,8 @@ import org.springframework.context.annotation.Import;
         AperturaNavegadorInicio.class,
         AgenteEstadoController.class,
         AgenteMaestrosProxyController.class,
-        AgenteFacturasProxyController.class
+        AgenteFacturasProxyController.class,
+        AgenteDocumentosFacturaProxyController.class
 })
 public class MultitenantAgentApplication {
 
