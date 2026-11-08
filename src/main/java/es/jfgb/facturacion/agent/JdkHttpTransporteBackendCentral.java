@@ -33,6 +33,7 @@ public final class JdkHttpTransporteBackendCentral
             );
 
     private final Ejecutador ejecutador;
+    private final EjecutadorBinario ejecutadorBinario;
 
     public JdkHttpTransporteBackendCentral() {
 
@@ -56,15 +57,65 @@ public final class JdkHttpTransporteBackendCentral
                             respuesta.body()
                     );
                 };
+
+        this.ejecutadorBinario =
+                peticion -> {
+
+                    HttpResponse<byte[]> respuesta =
+                            cliente.send(
+                                    peticion,
+                                    HttpResponse.BodyHandlers
+                                            .ofByteArray()
+                            );
+
+                    return new ResultadoHttpBinario(
+                            respuesta.statusCode(),
+                            respuesta.body(),
+                            respuesta.headers()
+                                    .firstValue(
+                                            "Content-Type"
+                                    )
+                                    .orElse(
+                                            ""
+                                    ),
+                            respuesta.headers()
+                                    .firstValue(
+                                            "Content-Disposition"
+                                    )
+                                    .orElse(
+                                            ""
+                                    )
+                    );
+                };
     }
 
     JdkHttpTransporteBackendCentral(
             Ejecutador ejecutador) {
 
+        this(
+                ejecutador,
+                peticion -> {
+                    throw new UnsupportedOperationException(
+                            "Ejecutor binario no configurado"
+                    );
+                }
+        );
+    }
+
+    JdkHttpTransporteBackendCentral(
+            Ejecutador ejecutador,
+            EjecutadorBinario ejecutadorBinario) {
+
         this.ejecutador =
                 Objects.requireNonNull(
                         ejecutador,
                         "El ejecutador HTTP es obligatorio"
+                );
+
+        this.ejecutadorBinario =
+                Objects.requireNonNull(
+                        ejecutadorBinario,
+                        "El ejecutador HTTP binario es obligatorio"
                 );
     }
 
@@ -101,6 +152,32 @@ public final class JdkHttpTransporteBackendCentral
         return new ClienteBackendCentral.Respuesta(
                 resultado.estado(),
                 resultado.cuerpo()
+        );
+    }
+
+    @Override
+    public ClienteBackendCentral.RespuestaBinaria ejecutarBinario(
+            ClienteBackendCentral.Solicitud solicitud)
+            throws IOException, InterruptedException {
+
+        HttpRequest peticion =
+                crearPeticion(
+                        solicitud
+                );
+
+        ResultadoHttpBinario resultado =
+                Objects.requireNonNull(
+                        ejecutadorBinario.ejecutar(
+                                peticion
+                        ),
+                        "El transporte HTTP binario no devolvio respuesta"
+                );
+
+        return new ClienteBackendCentral.RespuestaBinaria(
+                resultado.estado(),
+                resultado.cuerpo(),
+                resultado.tipoContenido(),
+                resultado.disposicionContenido()
         );
     }
 
@@ -196,6 +273,53 @@ public final class JdkHttpTransporteBackendCentral
         ResultadoHttp ejecutar(
                 HttpRequest peticion)
                 throws IOException, InterruptedException;
+    }
+
+    @FunctionalInterface
+    interface EjecutadorBinario {
+
+        ResultadoHttpBinario ejecutar(
+                HttpRequest peticion)
+                throws IOException, InterruptedException;
+    }
+
+    record ResultadoHttpBinario(
+            int estado,
+            byte[] cuerpo,
+            String tipoContenido,
+            String disposicionContenido) {
+
+        ResultadoHttpBinario {
+
+            if (
+                    estado < 100
+                            || estado > 599
+            ) {
+
+                throw new IllegalArgumentException(
+                        "Estado HTTP no valido"
+                );
+            }
+
+            cuerpo =
+                    cuerpo == null
+                            ? new byte[0]
+                            : cuerpo.clone();
+
+            if (tipoContenido == null) {
+                tipoContenido = "";
+            }
+
+            if (disposicionContenido == null) {
+                disposicionContenido = "";
+            }
+        }
+
+        @Override
+        public byte[] cuerpo() {
+
+            return cuerpo.clone();
+        }
     }
 
     record ResultadoHttp(

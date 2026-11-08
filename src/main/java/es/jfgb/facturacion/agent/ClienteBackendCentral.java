@@ -35,6 +35,9 @@ public final class ClienteBackendCentral {
     private static final String APPLICATION_JSON =
             "application/json";
 
+    private static final String APPLICATION_PDF =
+            "application/pdf";
+
     private final ConfiguracionAgenteDesktop.Configuracion
             configuracion;
 
@@ -71,6 +74,38 @@ public final class ClienteBackendCentral {
                         rutaApi,
                         ""
                 )
+        );
+    }
+
+    public RespuestaBinaria getBinario(
+            String rutaApi)
+            throws IOException, InterruptedException {
+
+        Solicitud solicitudJson =
+                crearSolicitudGet(
+                        rutaApi
+                );
+
+        Map<String, String> cabeceras =
+                new LinkedHashMap<>(
+                        solicitudJson.cabeceras()
+                );
+
+        cabeceras.put(
+                CABECERA_ACCEPT,
+                APPLICATION_PDF
+        );
+
+        Solicitud solicitudBinaria =
+                new Solicitud(
+                        solicitudJson.metodo(),
+                        solicitudJson.uri(),
+                        cabeceras,
+                        solicitudJson.cuerpo()
+                );
+
+        return transporte.ejecutarBinario(
+                solicitudBinaria
         );
     }
 
@@ -432,6 +467,15 @@ public final class ClienteBackendCentral {
         Respuesta ejecutar(
                 Solicitud solicitud)
                 throws IOException, InterruptedException;
+
+        default RespuestaBinaria ejecutarBinario(
+                Solicitud solicitud)
+                throws IOException, InterruptedException {
+
+            throw new UnsupportedOperationException(
+                    "El transporte no soporta respuestas binarias"
+            );
+        }
     }
 
     public record Respuesta(
@@ -453,6 +497,45 @@ public final class ClienteBackendCentral {
             if (cuerpo == null) {
                 cuerpo = "";
             }
+        }
+    }
+
+    public record RespuestaBinaria(
+            int estado,
+            byte[] cuerpo,
+            String tipoContenido,
+            String disposicionContenido) {
+
+        public RespuestaBinaria {
+
+            if (
+                    estado < 100
+                            || estado > 599
+            ) {
+
+                throw new IllegalArgumentException(
+                        "Estado HTTP no valido"
+                );
+            }
+
+            cuerpo =
+                    cuerpo == null
+                            ? new byte[0]
+                            : cuerpo.clone();
+
+            if (tipoContenido == null) {
+                tipoContenido = "";
+            }
+
+            if (disposicionContenido == null) {
+                disposicionContenido = "";
+            }
+        }
+
+        @Override
+        public byte[] cuerpo() {
+
+            return cuerpo.clone();
         }
     }
 
