@@ -6,6 +6,7 @@ import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
 import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
 import es.jfgb.facturacion.desktop.CredencialesDesktop;
 import es.jfgb.facturacion.desktop.PerfilMultitenantAgent;
+import es.jfgb.facturacion.tenant.PerfilMultitenantCentral;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -69,22 +70,44 @@ public class BackendApplication {
          * Se conserva intacta la preparacion de configuracion,
          * confianza TLS MySQL y credenciales locales.
          */
-        ConfiguracionInicialDesktop.prepararSiNecesario(
-                args
-        );
+        if (
+                requierePreparacionDesktop(
+                        args
+                )
+        ) {
 
-        ConfianzaMysqlDesktop.prepararSiNecesario(
-                args
-        );
+            ConfiguracionInicialDesktop.prepararSiNecesario(
+                    args
+            );
 
-        CredencialesDesktop.prepararSiNecesario(
-                args
-        );
+            ConfianzaMysqlDesktop.prepararSiNecesario(
+                    args
+            );
+
+            CredencialesDesktop.prepararSiNecesario(
+                    args
+            );
+        }
 
         SpringApplication.run(
                 fuenteSpring,
                 args
         );
+    }
+
+    static boolean requierePreparacionDesktop(
+            String[] args) {
+
+        return !
+                PerfilMultitenantAgent
+                        .activo(
+                                args
+                        )
+                && !
+                PerfilMultitenantCentral
+                        .activo(
+                                args
+                        );
     }
 
     static Class<?> fuenteSpring(
