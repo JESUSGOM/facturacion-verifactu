@@ -13,6 +13,7 @@ import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
 
 /**
  * Contexto Spring exclusivo del agente local multitenant.
@@ -24,6 +25,7 @@ import org.springframework.context.annotation.Import;
  * No existe ComponentScan sobre el backend de negocio:
  * los componentes permitidos se incorporan expresamente.
  */
+@Profile("multitenant-agent")
 @Configuration(
         proxyBeanMethods = false
 )
