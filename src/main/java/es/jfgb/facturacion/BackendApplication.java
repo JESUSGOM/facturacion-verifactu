@@ -6,6 +6,7 @@ import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
 import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
 import es.jfgb.facturacion.desktop.CredencialesDesktop;
 import es.jfgb.facturacion.desktop.PerfilMultitenantAgent;
+import es.jfgb.facturacion.desktop.PerfilMysqlLocalDesktop;
 import es.jfgb.facturacion.tenant.PerfilMultitenantCentral;
 
 import org.springframework.boot.SpringApplication;
@@ -80,9 +81,16 @@ public class BackendApplication {
                     args
             );
 
-            ConfianzaMysqlDesktop.prepararSiNecesario(
-                    args
-            );
+            if (
+                    requiereConfianzaMysqlRemoto(
+                            args
+                    )
+            ) {
+
+                ConfianzaMysqlDesktop.prepararSiNecesario(
+                        args
+                );
+            }
 
             CredencialesDesktop.prepararSiNecesario(
                     args
@@ -93,6 +101,16 @@ public class BackendApplication {
                 fuenteSpring,
                 args
         );
+    }
+
+    static boolean requiereConfianzaMysqlRemoto(
+            String[] args) {
+
+        return !
+                PerfilMysqlLocalDesktop
+                        .activo(
+                                args
+                        );
     }
 
     static boolean requierePreparacionDesktop(
