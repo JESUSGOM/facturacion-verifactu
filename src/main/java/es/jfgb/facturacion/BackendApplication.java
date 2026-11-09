@@ -1,5 +1,6 @@
 package es.jfgb.facturacion;
 
+import es.jfgb.aprovisionamiento.AprovisionamientoInstalacionCli;
 import es.jfgb.facturacion.agent.MultitenantAgentApplication;
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
 import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
@@ -14,6 +15,27 @@ public class BackendApplication {
 
     public static void main(String[] args)
             throws Exception {
+
+        /*
+         * Comando administrativo explicito.
+         *
+         * Se resuelve antes del flujo desktop y antes
+         * de seleccionar el contexto Spring normal.
+         */
+        if (
+                AprovisionamientoInstalacionCli
+                        .solicitado(
+                                args
+                        )
+        ) {
+
+            AprovisionamientoInstalacionCli
+                    .ejecutar(
+                            args
+                    );
+
+            return;
+        }
 
         Class<?> fuenteSpring =
                 fuenteSpring(
