@@ -109,6 +109,10 @@ Copy-Item `
 #
 #     GOMBETH_SPRING_PROFILES=prod,desktop,aeat-prod
 #
+# Para construir la app-image del agente multitenant:
+#
+#     GOMBETH_SPRING_PROFILES=prod,desktop,multitenant-agent
+#
 # Este selector NO habilita envio ni consulta AEAT.
 # ============================================================
 
@@ -127,7 +131,8 @@ $springProfiles =
 $perfilesPermitidos =
     @(
         "prod,desktop",
-        "prod,desktop,aeat-prod"
+        "prod,desktop,aeat-prod",
+        "prod,desktop,multitenant-agent"
     )
 
 if ($springProfiles -notin $perfilesPermitidos) {
