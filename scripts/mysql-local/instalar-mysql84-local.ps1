@@ -243,7 +243,7 @@ try {
             "--config-type=Developer",
             "--enable-tcp-ip=true",
             "--port=3306",
-            "--open-win-firewall=false",
+            "--open_win_firewall=false",
             "--enable-named-pipes=false",
             "--shared-memory=false",
             "--configure-as-service=true",
