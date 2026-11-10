@@ -15,6 +15,56 @@ $Puerto =
 $Sha256Esperado =
     "5D568C5D6525A0297C20EA3293EC221973413026ED763503237B953D5DE77C37"
 
+$InstallDir =
+    Join-Path `
+        $env:ProgramFiles `
+        "MySQL\MySQL Server 8.4"
+
+$BinDir =
+    Join-Path `
+        $InstallDir `
+        "bin"
+
+$Mysqld =
+    Join-Path `
+        $BinDir `
+        "mysqld.exe"
+
+$Mysql =
+    Join-Path `
+        $BinDir `
+        "mysql.exe"
+
+$ProgramDataRoot =
+    Join-Path `
+        $env:ProgramData `
+        "Gombeth Factura\mysql"
+
+$DataDir =
+    Join-Path `
+        $ProgramDataRoot `
+        "data"
+
+$MyIni =
+    Join-Path `
+        $ProgramDataRoot `
+        "my.ini"
+
+$ErrorLog =
+    Join-Path `
+        $ProgramDataRoot `
+        "mysql.err"
+
+$BootstrapDir =
+    Join-Path `
+        $env:LOCALAPPDATA `
+        "Gombeth Factura\config"
+
+$BootstrapRoot =
+    Join-Path `
+        $BootstrapDir `
+        "mysql-root-bootstrap.dat"
+
 if ([string]::IsNullOrWhiteSpace($MsiPath)) {
 
     $scripts =
@@ -34,7 +84,7 @@ if ([string]::IsNullOrWhiteSpace($MsiPath)) {
 }
 
 if (-not (Test-Path -LiteralPath $MsiPath)) {
-    throw "No existe el MSI de MySQL."
+    throw "No existe el MSI MySQL 8.4.13."
 }
 
 $Sha256 =
@@ -45,7 +95,7 @@ $Sha256 =
     ).Hash.ToUpperInvariant()
 
 if ($Sha256 -ne $Sha256Esperado) {
-    throw "SHA256 del MSI MySQL incorrecto."
+    throw "SHA256 del MSI incorrecto."
 }
 
 $ServicioExistente =
@@ -61,46 +111,27 @@ $Listener =
             -ErrorAction SilentlyContinue
     )
 
-$InstallDir =
-    Join-Path `
-        $env:ProgramFiles `
-        "MySQL\MySQL Server 8.4"
+$VersionInstalada =
+    $null
 
-$BinDir =
-    Join-Path `
-        $InstallDir `
-        "bin"
+if (Test-Path -LiteralPath $Mysqld) {
 
-$MyIni =
-    Join-Path `
-        $env:ProgramData `
-        "MySQL\MySQL Server 8.4\my.ini"
-
-$BootstrapDir =
-    Join-Path `
-        $env:LOCALAPPDATA `
-        "Gombeth Factura\config"
-
-$BootstrapRoot =
-    Join-Path `
-        $BootstrapDir `
-        "mysql-root-bootstrap.dat"
-
-$VcRuntime =
-    Join-Path `
-        $env:SystemRoot `
-        "System32\vcruntime140.dll"
+    $VersionInstalada =
+        (Get-Item -LiteralPath $Mysqld).
+            VersionInfo.
+            ProductVersion
+}
 
 Write-Host "============================================================"
 Write-Host " MYSQL LOCAL - PRECHECK"
 Write-Host "============================================================"
 Write-Host "MSI                    : OK"
-Write-Host "SHA256                 : OK"
-Write-Host "Servicio objetivo      :" $Servicio
-Write-Host "Puerto                  :" $Puerto
+Write-Host "Binarios instalados    :" $VersionInstalada
 Write-Host "Servicio existente     :" ($null -ne $ServicioExistente)
-Write-Host "Puerto ocupado         :" ($Listener.Count -gt 0)
-Write-Host "VC++ runtime detectado :" (Test-Path -LiteralPath $VcRuntime)
+Write-Host "Puerto 3306 ocupado    :" ($Listener.Count -gt 0)
+Write-Host "Datos Gombeth existentes:" (
+    Test-Path -LiteralPath $ProgramDataRoot
+)
 Write-Host "Modo ejecutar          :" $Ejecutar
 Write-Host ""
 
@@ -109,6 +140,8 @@ if (-not $Ejecutar) {
     Write-Host "============================================================"
     Write-Host " MYSQL LOCAL: SIMULACION OK"
     Write-Host "============================================================"
+    Write-Host "Configurator utilizado : NO"
+    Write-Host "mysqld nativo          : SI"
     Write-Host "Instalacion ejecutada  : NO"
     Write-Host "Servicio creado        : NO"
     Write-Host "BBDD creada            : NO"
@@ -119,7 +152,7 @@ if (-not $Ejecutar) {
 }
 
 # ============================================================
-# DESDE AQUI SI MODIFICA EL EQUIPO
+# DESDE AQUI MODIFICA WINDOWS
 # ============================================================
 
 $Principal =
@@ -133,7 +166,7 @@ if (
         [Security.Principal.WindowsBuiltInRole]::Administrator
     )
 ) {
-    throw "La instalacion requiere PowerShell como Administrador."
+    throw "PowerShell debe ejecutarse como Administrador."
 }
 
 if ($null -ne $ServicioExistente) {
@@ -141,80 +174,169 @@ if ($null -ne $ServicioExistente) {
 }
 
 if ($Listener.Count -gt 0) {
-    throw "El puerto 3306 ya esta ocupado. No se modifica nada."
+    throw "Puerto 3306 ocupado."
 }
 
-if (-not (Test-Path -LiteralPath $VcRuntime)) {
-    throw "Falta Microsoft Visual C++ Runtime requerido por MySQL."
+if (Test-Path -LiteralPath $ProgramDataRoot) {
+    throw "Ya existe el directorio de datos Gombeth MySQL."
 }
 
 # ============================================================
-# INSTALAR BINARIOS MYSQL
+# INSTALAR/ACTUALIZAR BINARIOS SOLO SI HACE FALTA
 # ============================================================
 
-$LogDir =
-    Join-Path `
-        $env:ProgramData `
-        "Gombeth Factura\logs"
+$NecesitaMsi =
+    $true
+
+if (Test-Path -LiteralPath $Mysqld) {
+
+    $VersionActual =
+        (Get-Item -LiteralPath $Mysqld).
+            VersionInfo.
+            ProductVersion
+
+    if ($VersionActual -match '^8\.4\.13') {
+        $NecesitaMsi = $false
+    }
+}
+
+if ($NecesitaMsi) {
+
+    $LogDir =
+        Join-Path `
+            $env:ProgramData `
+            "Gombeth Factura\logs"
+
+    New-Item `
+        -ItemType Directory `
+        -Path $LogDir `
+        -Force |
+        Out-Null
+
+    $InstallLog =
+        Join-Path `
+            $LogDir `
+            "mysql84-install.log"
+
+    $ProcesoMsi =
+        Start-Process `
+            -FilePath "msiexec.exe" `
+            -ArgumentList @(
+                "/i",
+                "`"$MsiPath`"",
+                "/qn",
+                "/norestart",
+                "/L*v",
+                "`"$InstallLog`""
+            ) `
+            -Wait `
+            -PassThru
+
+    if (
+        $ProcesoMsi.ExitCode -ne 0 -and
+        $ProcesoMsi.ExitCode -ne 3010
+    ) {
+        throw "MSI MySQL fallo. ExitCode=$($ProcesoMsi.ExitCode)"
+    }
+}
+
+if (-not (Test-Path -LiteralPath $Mysqld)) {
+    throw "No existe mysqld.exe."
+}
+
+if (-not (Test-Path -LiteralPath $Mysql)) {
+    throw "No existe mysql.exe."
+}
+
+$VersionFinal =
+    (Get-Item -LiteralPath $Mysqld).
+        VersionInfo.
+        ProductVersion
+
+if ($VersionFinal -notmatch '^8\.4\.13') {
+    throw "Version MySQL inesperada: $VersionFinal"
+}
+
+# ============================================================
+# CREAR MY.INI
+# ============================================================
 
 New-Item `
     -ItemType Directory `
-    -Path $LogDir `
+    -Path $ProgramDataRoot `
     -Force |
     Out-Null
 
-$InstallLog =
-    Join-Path `
-        $LogDir `
-        "mysql84-install.log"
-
-$MsiArgs =
-    @(
-        "/i",
-        "`"$MsiPath`"",
-        "/qn",
-        "/norestart",
-        "/L*v",
-        "`"$InstallLog`""
+$InstallIni =
+    $InstallDir.Replace(
+        "\",
+        "/"
     )
 
-$ProcesoMsi =
-    Start-Process `
-        -FilePath "msiexec.exe" `
-        -ArgumentList $MsiArgs `
-        -Wait `
-        -PassThru
+$DataIni =
+    $DataDir.Replace(
+        "\",
+        "/"
+    )
 
-if (
-    $ProcesoMsi.ExitCode -ne 0 -and
-    $ProcesoMsi.ExitCode -ne 3010
-) {
-    throw "Instalacion MSI fallo. ExitCode=$($ProcesoMsi.ExitCode)"
+$LogIni =
+    $ErrorLog.Replace(
+        "\",
+        "/"
+    )
+
+$Ini =
+@"
+[mysqld]
+basedir="$InstallIni"
+datadir="$DataIni"
+port=3306
+bind-address=127.0.0.1
+mysqlx=0
+character-set-server=utf8mb4
+collation-server=utf8mb4_0900_ai_ci
+log-error="$LogIni"
+"@
+
+[System.IO.File]::WriteAllText(
+    $MyIni,
+    $Ini,
+    [System.Text.UTF8Encoding]::new($false)
+)
+
+# ============================================================
+# INICIALIZAR DATA DIRECTORY
+# Todavia no hay servidor escuchando.
+# ============================================================
+
+& $Mysqld `
+    "--defaults-file=$MyIni" `
+    --initialize-insecure `
+    --console
+
+if ($LASTEXITCODE -ne 0) {
+    throw "mysqld --initialize-insecure ha fallado."
 }
 
 # ============================================================
-# LOCALIZAR CONFIGURATOR
+# INSTALAR SERVICIO WINDOWS
 # ============================================================
 
-$Configuradores =
-    @(
-        Join-Path $BinDir "mysql_configurator.exe"
-        Join-Path $BinDir "mysql-configurator.exe"
-    )
+& $Mysqld `
+    --install `
+    $Servicio `
+    "--defaults-file=$MyIni"
 
-$Configurador =
-    $Configuradores |
-        Where-Object {
-            Test-Path -LiteralPath $_
-        } |
-        Select-Object -First 1
-
-if ([string]::IsNullOrWhiteSpace($Configurador)) {
-    throw "No se encontro MySQL Configurator."
+if ($LASTEXITCODE -ne 0) {
+    throw "No se pudo crear el servicio $Servicio."
 }
 
+Set-Service `
+    -Name $Servicio `
+    -StartupType Automatic
+
 # ============================================================
-# PASSWORD ROOT ALEATORIA
+# PASSWORD ROOT ALEATORIA COMPATIBLE WINDOWS POWERSHELL
 # ============================================================
 
 $Bytes =
@@ -240,42 +362,84 @@ $RootPassword =
         Replace("+", "-").
         Replace("/", "_")
 
-# Configurator admite MYSQL_PWD.
+# ============================================================
+# ARRANCAR SOLO EN LOOPBACK
+# ============================================================
+
+Start-Service `
+    -Name $Servicio
+
+$Escuchando =
+    $false
+
+for ($i = 0; $i -lt 40; $i++) {
+
+    $Actual =
+        @(
+            Get-NetTCPConnection `
+                -LocalPort 3306 `
+                -State Listen `
+                -ErrorAction SilentlyContinue
+        )
+
+    if ($Actual.Count -gt 0) {
+
+        $Escuchando =
+            $true
+
+        break
+    }
+
+    Start-Sleep `
+        -Milliseconds 250
+}
+
+if (-not $Escuchando) {
+    throw "MySQL no comenzo a escuchar en 3306."
+}
+
+# ============================================================
+# ASIGNAR PASSWORD ROOT INMEDIATAMENTE
+# SQL entra por STDIN, no como argumento del proceso.
+# ============================================================
+
+$SqlRoot =
+    "ALTER USER 'root'@'localhost' IDENTIFIED BY '$RootPassword';"
+
+$SqlRoot |
+    & $Mysql `
+        --protocol=TCP `
+        --host=127.0.0.1 `
+        --port=3306 `
+        --user=root `
+        --batch `
+        --silent
+
+if ($LASTEXITCODE -ne 0) {
+    throw "No se pudo proteger la cuenta root."
+}
+
+# ============================================================
+# VALIDAR PASSWORD NUEVA
+# ============================================================
+
 $env:MYSQL_PWD =
     $RootPassword
 
 try {
 
-    $ConfigArgs =
-        @(
-            "--console",
-            "--action=configure",
-            "--config-type=Developer",
-            "--enable-tcp-ip=true",
-            "--port=3306",
-            "--open_win_firewall=false",
-            "--enable-named-pipes=false",
-            "--shared-memory=false",
-            "--configure-as-service=true",
-            "--windows-service-name=GombethMySQL84",
-            "--windows-service-auto-start=true",
-            "--install-sample-database=None",
-            "--enable-log-bin=false"
-        )
+    $VersionServidor =
+        & $Mysql `
+            --protocol=TCP `
+            --host=127.0.0.1 `
+            --port=3306 `
+            --user=root `
+            --batch `
+            --skip-column-names `
+            --execute "SELECT VERSION();"
 
-    $ProcesoConfig =
-        Start-Process `
-            -FilePath $Configurador `
-            -ArgumentList $ConfigArgs `
-            -Wait `
-            -PassThru `
-            -NoNewWindow
-
-    if ($ProcesoConfig.ExitCode -ne 0) {
-        throw (
-            "MySQL Configurator fallo. ExitCode=" +
-            $ProcesoConfig.ExitCode
-        )
+    if ($LASTEXITCODE -ne 0) {
+        throw "No se pudo validar root con password."
     }
 }
 finally {
@@ -285,80 +449,16 @@ finally {
         -ErrorAction SilentlyContinue
 }
 
+$VersionServidor =
+    "$VersionServidor".Trim()
+
+if ($VersionServidor -notmatch '^8\.4\.13') {
+    throw "Version servidor inesperada: $VersionServidor"
+}
+
 # ============================================================
-# FORZAR ESCUCHA EXCLUSIVAMENTE LOCAL
+# COMPROBAR RED
 # ============================================================
-
-if (-not (Test-Path -LiteralPath $MyIni)) {
-    throw "No existe my.ini despues de configurar MySQL."
-}
-
-$Ini =
-    [System.IO.File]::ReadAllText(
-        $MyIni
-    )
-
-if (
-    $Ini -match
-    '(?im)^\s*bind-address\s*='
-) {
-
-    $Ini =
-        [regex]::Replace(
-            $Ini,
-            '(?im)^\s*bind-address\s*=.*$',
-            'bind-address=127.0.0.1'
-        )
-}
-else {
-
-    $Ini =
-        $Ini -replace
-            '(?im)^\[mysqld\]\s*$',
-            "[mysqld]`r`nbind-address=127.0.0.1"
-}
-
-# Deshabilitar X Plugin: Gombeth Factura no utiliza X Protocol.
-if (
-    $Ini -match
-    '(?im)^\s*mysqlx\s*='
-) {
-
-    $Ini =
-        [regex]::Replace(
-            $Ini,
-            '(?im)^\s*mysqlx\s*=.*$',
-            'mysqlx=0'
-        )
-}
-else {
-
-    $Ini =
-        $Ini -replace
-            '(?im)^\[mysqld\]\s*$',
-            "[mysqld]`r`nmysqlx=0"
-}
-[System.IO.File]::WriteAllText(
-    $MyIni,
-    $Ini,
-    [System.Text.UTF8Encoding]::new($false)
-)
-
-Restart-Service `
-    -Name $Servicio `
-    -Force
-
-Start-Sleep `
-    -Seconds 2
-
-$ServicioFinal =
-    Get-Service `
-        -Name $Servicio `
-        -ErrorAction Stop
-
-if ($ServicioFinal.Status -ne "Running") {
-    throw "El servicio MySQL no esta Running."
-}
 
 $ListenersFinales =
     @(
@@ -368,25 +468,32 @@ $ListenersFinales =
             -ErrorAction SilentlyContinue
     )
 
-if ($ListenersFinales.Count -eq 0) {
-    throw "MySQL no escucha en el puerto 3306."
-}
-
-$Expuesto =
+$Externos =
     @(
         $ListenersFinales |
         Where-Object {
-            $_.LocalAddress -eq "0.0.0.0" -or
-            $_.LocalAddress -eq "::"
+            $_.LocalAddress -ne "127.0.0.1"
         }
     )
 
-if ($Expuesto.Count -gt 0) {
-    throw "SEGURIDAD: MySQL esta escuchando externamente."
+if ($Externos.Count -gt 0) {
+    throw "SEGURIDAD: MySQL escucha fuera de 127.0.0.1."
+}
+
+$MysqlX =
+    @(
+        Get-NetTCPConnection `
+            -LocalPort 33060 `
+            -State Listen `
+            -ErrorAction SilentlyContinue
+    )
+
+if ($MysqlX.Count -gt 0) {
+    throw "SEGURIDAD: X Plugin esta escuchando."
 }
 
 # ============================================================
-# GUARDAR ROOT TEMPORAL CON DPAPI
+# GUARDAR ROOT CON DPAPI
 # ============================================================
 
 New-Item `
@@ -418,13 +525,13 @@ Write-Host ""
 Write-Host "============================================================"
 Write-Host " MYSQL LOCAL: INSTALACION OK"
 Write-Host "============================================================"
+Write-Host "MySQL                  :" $VersionServidor
 Write-Host "Servicio               :" $Servicio
-Write-Host "Estado                 :" $ServicioFinal.Status
 Write-Host "Puerto                 : 3306"
 Write-Host "Bind                   : 127.0.0.1"
-Write-Host "Firewall abierto       : NO"
-Write-Host "Root visible           : NO"
-Write-Host "Root bootstrap DPAPI   : SI"
-Write-Host "BBDD GombethFactura    : TODAVIA NO"
+Write-Host "X Plugin               : DESHABILITADO"
+Write-Host "Configurator           : NO UTILIZADO"
+Write-Host "Root                   : DPAPI"
+Write-Host "GombethFactura         : TODAVIA NO"
 Write-Host "AEAT                   : NO"
 Write-Host "============================================================"
