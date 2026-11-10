@@ -308,6 +308,26 @@ else {
             "[mysqld]`r`nbind-address=127.0.0.1"
 }
 
+# Deshabilitar X Plugin: Gombeth Factura no utiliza X Protocol.
+if (
+    $Ini -match
+    '(?im)^\s*mysqlx\s*='
+) {
+
+    $Ini =
+        [regex]::Replace(
+            $Ini,
+            '(?im)^\s*mysqlx\s*=.*$',
+            'mysqlx=0'
+        )
+}
+else {
+
+    $Ini =
+        $Ini -replace
+            '(?im)^\[mysqld\]\s*$',
+            "[mysqld]`r`nmysqlx=0"
+}
 [System.IO.File]::WriteAllText(
     $MyIni,
     $Ini,
