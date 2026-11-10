@@ -381,6 +381,75 @@ public final class ConfiguracionInicialDesktop {
     static Properties crearPropiedades(
             Map<String, String> datos) {
 
+        return crearPropiedades(
+                datos,
+                PerfilMysqlLocalDesktop.activo(
+                        null
+                )
+        );
+    }
+
+    static Properties crearPropiedades(
+            Map<String, String> datos,
+            boolean mysqlLocal) {
+
+        if (!mysqlLocal) {
+
+            return crearPropiedadesRemoto(
+                    datos
+            );
+        }
+
+        /*
+         * Reutilizamos la construccion comun de las propiedades
+         * fiscales y de seguridad del asistente existente.
+         *
+         * Las credenciales siguientes son exclusivamente valores
+         * internos transitorios. Se eliminan del objeto Properties
+         * antes de persistirlo y nunca llegan a application.properties.
+         */
+        Map<String, String> datosLocal =
+                new HashMap<>(
+                        datos
+                );
+
+        datosLocal.put(
+                "dbUsuario",
+                ConfiguracionMysqlLocalDesktop.USUARIO
+        );
+
+        datosLocal.put(
+                "dbPassword",
+                "MYSQL_LOCAL_NO_PERSISTIR"
+        );
+
+        Properties propiedades =
+                crearPropiedadesRemoto(
+                        datosLocal
+                );
+
+        propiedades.setProperty(
+                "spring.profiles.active",
+                "prod,desktop,mysql-local"
+        );
+
+        propiedades.remove(
+                "spring.datasource.url"
+        );
+
+        propiedades.remove(
+                "spring.datasource.username"
+        );
+
+        propiedades.remove(
+                "spring.datasource.password"
+        );
+
+        return propiedades;
+    }
+
+    private static Properties crearPropiedadesRemoto(
+            Map<String, String> datos) {
         String dbUrl =
                 ConfianzaMysqlDesktop.urlBase();
 
@@ -681,14 +750,65 @@ public final class ConfiguracionInicialDesktop {
         }
     }
 
+    /**
+     * En la instalacion comercial MySQL local el usuario final
+     * no necesita conocer ni introducir credenciales de BBDD.
+     *
+     * Se ocultan tanto el propio input como el contenedor habitual
+     * que lo contiene. El modo desktop remoto conserva el formulario
+     * anterior sin modificaciones.
+     */
+    static String adaptarHtmlMysqlLocal(
+            String html,
+            boolean mysqlLocal) {
+
+        if (
+                !mysqlLocal
+                        || html == null
+                        || html.isEmpty()
+        ) {
+            return html;
+        }
+
+        String estilo = """
+                <style id="gombeth-mysql-local">
+                input[name="dbUsuario"],
+                input[name="dbPassword"],
+                label:has(input[name="dbUsuario"]),
+                label:has(input[name="dbPassword"]),
+                div:has(input[name="dbUsuario"]),
+                div:has(input[name="dbPassword"]) {
+                    display: none !important;
+                }
+                </style>
+                """;
+
+        if (html.contains("</head>")) {
+
+            return html.replace(
+                    "</head>",
+                    estilo + "</head>"
+            );
+        }
+
+        return estilo + html;
+    }
     private static void responderHtml(
             HttpExchange intercambio,
             int estado,
             String html)
             throws IOException {
 
+        String htmlRespuesta =
+                adaptarHtmlMysqlLocal(
+                        html,
+                        PerfilMysqlLocalDesktop.activo(
+                                null
+                        )
+                );
+
         byte[] bytes =
-                html.getBytes(
+                htmlRespuesta.getBytes(
                         StandardCharsets.UTF_8
                 );
 
