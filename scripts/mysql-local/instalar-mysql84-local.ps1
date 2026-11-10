@@ -220,9 +220,19 @@ if ([string]::IsNullOrWhiteSpace($Configurador)) {
 $Bytes =
     New-Object byte[] 32
 
-[Security.Cryptography.RandomNumberGenerator]::Fill(
-    $Bytes
-)
+$Rng =
+    [Security.Cryptography.RandomNumberGenerator]::Create()
+
+try {
+
+    $Rng.GetBytes(
+        $Bytes
+    )
+}
+finally {
+
+    $Rng.Dispose()
+}
 
 $RootPassword =
     [Convert]::ToBase64String($Bytes).
