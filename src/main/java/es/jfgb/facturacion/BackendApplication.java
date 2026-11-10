@@ -3,6 +3,7 @@ package es.jfgb.facturacion;
 import es.jfgb.aprovisionamiento.AprovisionamientoInstalacionCli;
 import es.jfgb.facturacion.agent.MultitenantAgentApplication;
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
+import es.jfgb.facturacion.desktop.ConfiguracionMysqlLocalDesktop;
 import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
 import es.jfgb.facturacion.desktop.CredencialesDesktop;
 import es.jfgb.facturacion.desktop.PerfilMultitenantAgent;
@@ -93,6 +94,10 @@ public class BackendApplication {
             }
 
             CredencialesDesktop.prepararSiNecesario(
+                    args
+            );
+
+            ConfiguracionMysqlLocalDesktop.prepararSiNecesario(
                     args
             );
         }
