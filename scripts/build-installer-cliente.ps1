@@ -196,9 +196,38 @@ Write-Host ""
 
 Write-Host "Generando app-image..."
 
-& $buildAppImage
+$perfilAnterior =
+    $env:GOMBETH_SPRING_PROFILES
 
-if ($LASTEXITCODE -ne 0) {
+$codigoBuildAppImage =
+    $null
+
+try {
+
+    $env:GOMBETH_SPRING_PROFILES =
+        "prod,desktop,mysql-local"
+
+    & $buildAppImage
+
+    $codigoBuildAppImage =
+        $LASTEXITCODE
+}
+finally {
+
+    if ($null -eq $perfilAnterior) {
+
+        Remove-Item `
+            Env:\GOMBETH_SPRING_PROFILES `
+            -ErrorAction SilentlyContinue
+    }
+    else {
+
+        $env:GOMBETH_SPRING_PROFILES =
+            $perfilAnterior
+    }
+}
+
+if ($codigoBuildAppImage -ne 0) {
     throw "build-app-image.ps1 ha fallado."
 }
 
@@ -222,6 +251,23 @@ $configLauncher =
         $cfg `
         -Raw `
         -Encoding UTF8
+
+$perfilComercialEsperado =
+    "-Dspring.profiles.active=prod,desktop,mysql-local"
+
+if (
+    -not $configLauncher.Contains(
+        $perfilComercialEsperado
+    )
+) {
+
+    throw (
+        "SEGURIDAD: el launcher no usa " +
+        "prod,desktop,mysql-local."
+    )
+}
+
+Write-Host "Perfil comercial : prod,desktop,mysql-local"
 
 $seguridadEsperada = @(
     "-Dverifactu.envio-habilitado=false",

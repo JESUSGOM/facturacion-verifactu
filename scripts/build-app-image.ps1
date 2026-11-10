@@ -131,6 +131,7 @@ $springProfiles =
 $perfilesPermitidos =
     @(
         "prod,desktop",
+        "prod,desktop,mysql-local",
         "prod,desktop,aeat-prod",
         "prod,desktop,multitenant-agent"
     )
