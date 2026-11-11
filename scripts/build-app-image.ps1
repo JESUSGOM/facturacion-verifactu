@@ -223,4 +223,64 @@ if (-not (Test-Path $image)) {
 }
 
 
+# ============================================================
+# APP-IMAGE - SCRIPTS MYSQL LOCAL
+# ============================================================
+
+$mysqlLocalOrigen =
+    Join-Path `
+        $backend `
+        "scripts\mysql-local"
+
+$bootstrapMysqlOrigen =
+    Join-Path `
+        $mysqlLocalOrigen `
+        "bootstrap-mysql84-local.ps1"
+
+$instalarMysqlOrigen =
+    Join-Path `
+        $mysqlLocalOrigen `
+        "instalar-mysql84-local.ps1"
+
+foreach ($archivo in @(
+    $bootstrapMysqlOrigen,
+    $instalarMysqlOrigen
+)) {
+
+    if (-not (Test-Path -LiteralPath $archivo)) {
+        throw "Falta script MySQL para app-image: $archivo"
+    }
+}
+
+$mysqlLocalDestino =
+    Join-Path `
+        $image `
+        "app\mysql-local"
+
+New-Item `
+    -ItemType Directory `
+    -Path $mysqlLocalDestino `
+    -Force |
+    Out-Null
+
+Copy-Item `
+    -LiteralPath $bootstrapMysqlOrigen `
+    -Destination (
+        Join-Path `
+            $mysqlLocalDestino `
+            "bootstrap-mysql84-local.ps1"
+    ) `
+    -Force
+
+Copy-Item `
+    -LiteralPath $instalarMysqlOrigen `
+    -Destination (
+        Join-Path `
+            $mysqlLocalDestino `
+            "instalar-mysql84-local.ps1"
+    ) `
+    -Force
+
+Write-Host "Scripts MySQL app-image : OK"
+
 Write-Output $image
