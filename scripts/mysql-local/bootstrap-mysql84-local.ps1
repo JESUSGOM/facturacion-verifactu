@@ -124,26 +124,6 @@ if (-not $Ejecutar) {
 # EJECUCION REAL
 # ============================================================
 
-$identidad =
-    [Security.Principal.WindowsIdentity]::GetCurrent()
-
-$principal =
-    [Security.Principal.WindowsPrincipal]::new(
-        $identidad
-    )
-
-if (
-    -not $principal.IsInRole(
-        [Security.Principal.WindowsBuiltInRole]::Administrator
-    )
-) {
-
-    throw (
-        "El bootstrap MySQL debe ejecutarse " +
-        "como Administrador."
-    )
-}
-
 if (
     [string]::IsNullOrWhiteSpace(
         $AppExe
@@ -157,6 +137,60 @@ if (-not (Test-Path -LiteralPath $AppExe)) {
     throw "No existe Gombeth Factura.exe: $AppExe"
 }
 
+$identidad =
+    [Security.Principal.WindowsIdentity]::GetCurrent()
+
+$principal =
+    [Security.Principal.WindowsPrincipal]::new(
+        $identidad
+    )
+
+$esAdministrador =
+    $principal.IsInRole(
+        [Security.Principal.WindowsBuiltInRole]::Administrator
+    )
+
+if (-not $esAdministrador) {
+
+    Write-Host "Elevacion UAC          : SOLICITADA"
+
+    $argumentosElevados =
+        @(
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "`"$PSCommandPath`"",
+            "-Ejecutar",
+            "-AppExe",
+            "`"$AppExe`"",
+            "-InstallerMysqlScript",
+            "`"$InstallerMysqlScript`""
+        )
+
+    $procesoElevado =
+        Start-Process `
+            -FilePath "powershell.exe" `
+            -ArgumentList $argumentosElevados `
+            -Verb RunAs `
+            -Wait `
+            -PassThru
+
+    if ($procesoElevado.ExitCode -ne 0) {
+
+        throw (
+            "El bootstrap MySQL elevado ha fallado. " +
+            "ExitCode=" +
+            $procesoElevado.ExitCode
+        )
+    }
+
+    Write-Host "Elevacion UAC          : OK"
+
+    exit 0
+}
+
+Write-Host "Privilegios            : ADMINISTRADOR"
 if (
     $null -eq $servicio
 ) {
