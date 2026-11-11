@@ -93,6 +93,10 @@ public class BackendApplication {
                 )
         ) {
 
+            BootstrapMysqlLocalDesktop.prepararSiNecesario(
+                    args
+            );
+
             ConfiguracionInicialDesktop.prepararSiNecesario(
                     args
             );
@@ -109,10 +113,6 @@ public class BackendApplication {
             }
 
             CredencialesDesktop.prepararSiNecesario(
-                    args
-            );
-
-            BootstrapMysqlLocalDesktop.prepararSiNecesario(
                     args
             );
 
