@@ -1,7 +1,7 @@
 param(
     [switch] $Ejecutar,
 
-    [string] $MsiPath
+    [string] $ZipPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,7 +13,7 @@ $Puerto =
     3306
 
 $Sha256Esperado =
-    "5D568C5D6525A0297C20EA3293EC221973413026ED763503237B953D5DE77C37"
+    "E9CD98B1D23F122987B1AFCA26AD942EFEC5891481103D48AE3CDE237FA3EA54"
 
 $InstallDir =
     Join-Path `
@@ -65,7 +65,7 @@ $BootstrapRoot =
         $BootstrapDir `
         "mysql-root-bootstrap.dat"
 
-if ([string]::IsNullOrWhiteSpace($MsiPath)) {
+if ([string]::IsNullOrWhiteSpace($ZipPath)) {
 
     $scripts =
         Split-Path `
@@ -77,25 +77,25 @@ if ([string]::IsNullOrWhiteSpace($MsiPath)) {
             $scripts `
             -Parent
 
-    $MsiPath =
+    $ZipPath =
         Join-Path `
             $repo `
-            "target\mysql-local\mysql-8.4.13-winx64.msi"
+            "target\mysql-local\mysql-8.4.13-winx64.zip"
 }
 
-if (-not (Test-Path -LiteralPath $MsiPath)) {
-    throw "No existe el MSI MySQL 8.4.13."
+if (-not (Test-Path -LiteralPath $ZipPath)) {
+    throw "No existe el ZIP MySQL 8.4.13."
 }
 
 $Sha256 =
     (
         Get-FileHash `
-            -LiteralPath $MsiPath `
+            -LiteralPath $ZipPath `
             -Algorithm SHA256
     ).Hash.ToUpperInvariant()
 
 if ($Sha256 -ne $Sha256Esperado) {
-    throw "SHA256 del MSI incorrecto."
+    throw "SHA256 del ZIP incorrecto."
 }
 
 $ServicioExistente =
@@ -125,7 +125,7 @@ if (Test-Path -LiteralPath $Mysqld) {
 Write-Host "============================================================"
 Write-Host " MYSQL LOCAL - PRECHECK"
 Write-Host "============================================================"
-Write-Host "MSI                    : OK"
+Write-Host "ZIP                    : OK"
 Write-Host "Binarios instalados    :" $VersionInstalada
 Write-Host "Servicio existente     :" ($null -ne $ServicioExistente)
 Write-Host "Puerto 3306 ocupado    :" ($Listener.Count -gt 0)
@@ -182,10 +182,10 @@ if (Test-Path -LiteralPath $ProgramDataRoot) {
 }
 
 # ============================================================
-# INSTALAR/ACTUALIZAR BINARIOS SOLO SI HACE FALTA
+# INSTALAR BINARIOS DESDE ZIP SOLO SI HACE FALTA
 # ============================================================
 
-$NecesitaMsi =
+$NecesitaZip =
     $true
 
 if (Test-Path -LiteralPath $Mysqld) {
@@ -196,50 +196,92 @@ if (Test-Path -LiteralPath $Mysqld) {
             ProductVersion
 
     if ($VersionActual -match '^8\.4\.13') {
-        $NecesitaMsi = $false
+        $NecesitaZip = $false
+    }
+    else {
+        throw "Ya existen binarios MySQL de otra version: $VersionActual"
     }
 }
 
-if ($NecesitaMsi) {
+if ($NecesitaZip) {
 
-    $LogDir =
+    if (Test-Path -LiteralPath $InstallDir) {
+        throw "Ya existe el directorio MySQL sin una instalacion 8.4.13 valida."
+    }
+
+    $ExtractRoot =
         Join-Path `
-            $env:ProgramData `
-            "Gombeth Factura\logs"
+            $env:TEMP `
+            ("GombethFactura-mysql-8.4.13-" + $PID)
+
+    Remove-Item `
+        -LiteralPath $ExtractRoot `
+        -Recurse `
+        -Force `
+        -ErrorAction SilentlyContinue
 
     New-Item `
         -ItemType Directory `
-        -Path $LogDir `
+        -Path $ExtractRoot `
         -Force |
         Out-Null
 
-    $InstallLog =
-        Join-Path `
-            $LogDir `
-            "mysql84-install.log"
+    try {
 
-    $ProcesoMsi =
-        Start-Process `
-            -FilePath "msiexec.exe" `
-            -ArgumentList @(
-                "/i",
-                "`"$MsiPath`"",
-                "/qn",
-                "/norestart",
-                "/L*v",
-                "`"$InstallLog`""
-            ) `
-            -Wait `
-            -PassThru
+        Write-Host "Extrayendo MySQL 8.4.13..."
 
-    if (
-        $ProcesoMsi.ExitCode -ne 0 -and
-        $ProcesoMsi.ExitCode -ne 3010
-    ) {
-        throw "MSI MySQL fallo. ExitCode=$($ProcesoMsi.ExitCode)"
+        Expand-Archive `
+            -LiteralPath $ZipPath `
+            -DestinationPath $ExtractRoot `
+            -Force
+
+        $Origen =
+            Join-Path `
+                $ExtractRoot `
+                "mysql-8.4.13-winx64"
+
+        $MysqldOrigen =
+            Join-Path `
+                $Origen `
+                "bin\mysqld.exe"
+
+        $MysqlOrigen =
+            Join-Path `
+                $Origen `
+                "bin\mysql.exe"
+
+        if (-not (Test-Path -LiteralPath $MysqldOrigen)) {
+            throw "El ZIP no contiene bin\mysqld.exe."
+        }
+
+        if (-not (Test-Path -LiteralPath $MysqlOrigen)) {
+            throw "El ZIP no contiene bin\mysql.exe."
+        }
+
+        $InstallParent =
+            Split-Path `
+                $InstallDir `
+                -Parent
+
+        New-Item `
+            -ItemType Directory `
+            -Path $InstallParent `
+            -Force |
+            Out-Null
+
+        Move-Item `
+            -LiteralPath $Origen `
+            -Destination $InstallDir
+    }
+    finally {
+
+        Remove-Item `
+            -LiteralPath $ExtractRoot `
+            -Recurse `
+            -Force `
+            -ErrorAction SilentlyContinue
     }
 }
-
 if (-not (Test-Path -LiteralPath $Mysqld)) {
     throw "No existe mysqld.exe."
 }
