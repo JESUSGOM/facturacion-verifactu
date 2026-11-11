@@ -8,17 +8,26 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$ServicioMysql =
+$Servicio =
     "GombethMySQL84"
 
-$VersionMysql =
+$MysqlVersion =
     "8.4.13"
 
-$UrlMysql =
-    "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13-winx64.msi"
+$MysqlArchivo =
+    "mysql-8.4.13-winx64.zip"
 
-$Sha256Mysql =
-    "5D568C5D6525A0297C20EA3293EC221973413026ED763503237B953D5DE77C37"
+$MysqlUrl =
+    "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13-winx64.zip"
+
+$MysqlSha256 =
+    "E9CD98B1D23F122987B1AFCA26AD942EFEC5891481103D48AE3CDE237FA3EA54"
+
+$MysqlBytes =
+    281154912
+
+$VcUrl =
+    "https://aka.ms/vc14/vc_redist.x64.exe"
 
 $ConfigDir =
     Join-Path `
@@ -35,68 +44,39 @@ $BootstrapRoot =
         $ConfigDir `
         "mysql-root-bootstrap.dat"
 
-$MsiTemporal =
-    Join-Path `
-        $env:TEMP `
-        "mysql-8.4.13-winx64.msi"
+$ServicioActual =
+    Get-Service `
+        -Name $Servicio `
+        -ErrorAction SilentlyContinue
 
-if (
-    [string]::IsNullOrWhiteSpace(
-        $InstallerMysqlScript
-    )
-) {
+$TieneCredencial =
+    Test-Path `
+        -LiteralPath $CredencialRuntime
 
-    $InstallerMysqlScript =
-        Join-Path `
-            $PSScriptRoot `
-            "instalar-mysql84-local.ps1"
-}
+$TieneBootstrapRoot =
+    Test-Path `
+        -LiteralPath $BootstrapRoot
 
 Write-Host "============================================================"
 Write-Host " GOMBETH FACTURA - MYSQL LOCAL"
 Write-Host "============================================================"
 Write-Host ""
-
-$servicio =
-    Get-Service `
-        -Name $ServicioMysql `
-        -ErrorAction SilentlyContinue
-
-$credencialExiste =
-    Test-Path `
-        -LiteralPath $CredencialRuntime
-
-Write-Host "MySQL servicio         :" (
-    $null -ne $servicio
-)
-
-if ($null -ne $servicio) {
-    Write-Host "MySQL estado           :" $servicio.Status
-}
-
-Write-Host "Credencial runtime     :" $credencialExiste
+Write-Host "MySQL servicio         :" ($null -ne $ServicioActual)
+Write-Host "Credencial runtime     :" $TieneCredencial
 Write-Host "Modo ejecutar          :" $Ejecutar
 Write-Host ""
 
 # ============================================================
-# INSTALACION YA COMPLETA
+# YA ESTA COMPLETAMENTE APROVISIONADO
 # ============================================================
 
 if (
-    $null -ne $servicio `
+    $null -ne $ServicioActual `
         -and
-    $servicio.Status -eq "Running" `
-        -and
-    $credencialExiste
+    $TieneCredencial
 ) {
 
-    Write-Host "============================================================"
-    Write-Host " MYSQL LOCAL: YA CONFIGURADO"
-    Write-Host "============================================================"
-    Write-Host "Servicio               : RUNNING"
-    Write-Host "Credencial runtime     : PRESENTE"
-    Write-Host "Accion necesaria       : NO"
-    Write-Host "============================================================"
+    Write-Host "MySQL local            : YA PREPARADO"
 
     exit 0
 }
@@ -112,8 +92,7 @@ if (-not $Ejecutar) {
     Write-Host "============================================================"
     Write-Host "Descarga MySQL         : NO"
     Write-Host "Instalacion MySQL      : NO"
-    Write-Host "BBDD creada            : NO"
-    Write-Host "Credencial creada      : NO"
+    Write-Host "BBDD contactada        : NO"
     Write-Host "AEAT contactada        : NO"
     Write-Host "============================================================"
 
@@ -121,40 +100,73 @@ if (-not $Ejecutar) {
 }
 
 # ============================================================
-# EJECUCION REAL
+# PARAMETROS REQUERIDOS
 # ============================================================
 
-if (
-    [string]::IsNullOrWhiteSpace(
-        $AppExe
-    )
-) {
-
-    throw "Debe indicarse AppExe en modo -Ejecutar."
+if ([string]::IsNullOrWhiteSpace($AppExe)) {
+    throw "Falta AppExe."
 }
 
 if (-not (Test-Path -LiteralPath $AppExe)) {
     throw "No existe Gombeth Factura.exe: $AppExe"
 }
 
-$identidad =
-    [Security.Principal.WindowsIdentity]::GetCurrent()
+if ([string]::IsNullOrWhiteSpace($InstallerMysqlScript)) {
+    throw "Falta InstallerMysqlScript."
+}
 
-$principal =
-    [Security.Principal.WindowsPrincipal]::new(
-        $identidad
+if (-not (Test-Path -LiteralPath $InstallerMysqlScript)) {
+    throw "No existe instalar-mysql84-local.ps1."
+}
+
+# ============================================================
+# ESTADO INCONSISTENTE
+# ============================================================
+
+if (
+    $null -eq $ServicioActual `
+        -and
+    $TieneCredencial
+) {
+    throw (
+        "Existe mysql-local.properties pero no existe " +
+        "el servicio GombethMySQL84."
     )
+}
 
-$esAdministrador =
-    $principal.IsInRole(
+if (
+    $null -ne $ServicioActual `
+        -and
+    -not $TieneCredencial `
+        -and
+    -not $TieneBootstrapRoot
+) {
+    throw (
+        "Existe GombethMySQL84 pero no existe ni la " +
+        "credencial runtime ni el bootstrap root."
+    )
+}
+
+# ============================================================
+# AUTOELEVACION
+# ============================================================
+
+$Principal =
+    New-Object `
+        Security.Principal.WindowsPrincipal(
+            [Security.Principal.WindowsIdentity]::GetCurrent()
+        )
+
+$EsAdministrador =
+    $Principal.IsInRole(
         [Security.Principal.WindowsBuiltInRole]::Administrator
     )
 
-if (-not $esAdministrador) {
+if (-not $EsAdministrador) {
 
-    Write-Host "Elevacion UAC          : SOLICITADA"
+    Write-Host "Privilegios            : SOLICITANDO UAC"
 
-    $argumentosElevados =
+    $argumentos =
         @(
             "-NoProfile",
             "-ExecutionPolicy",
@@ -168,215 +180,394 @@ if (-not $esAdministrador) {
             "`"$InstallerMysqlScript`""
         )
 
-    $procesoElevado =
+    $elevado =
         Start-Process `
             -FilePath "powershell.exe" `
-            -ArgumentList $argumentosElevados `
+            -ArgumentList $argumentos `
             -Verb RunAs `
             -Wait `
             -PassThru
 
-    if ($procesoElevado.ExitCode -ne 0) {
-
+    if ($elevado.ExitCode -ne 0) {
         throw (
-            "El bootstrap MySQL elevado ha fallado. " +
-            "ExitCode=" +
-            $procesoElevado.ExitCode
+            "Bootstrap MySQL elevado fallo. ExitCode=" +
+            $elevado.ExitCode
         )
     }
-
-    Write-Host "Elevacion UAC          : OK"
 
     exit 0
 }
 
 Write-Host "Privilegios            : ADMINISTRADOR"
-if (
-    $null -eq $servicio
-) {
-
-    if (
-        -not (
-            Test-Path `
-                -LiteralPath $InstallerMysqlScript
-        )
-    ) {
-
-        throw (
-            "No existe el instalador MySQL local: " +
-            $InstallerMysqlScript
-        )
-    }
-
-    Write-Host "Descargando MySQL $VersionMysql..."
-
-    Remove-Item `
-        -LiteralPath $MsiTemporal `
-        -Force `
-        -ErrorAction SilentlyContinue
-
-    Invoke-WebRequest `
-        -Uri $UrlMysql `
-        -OutFile $MsiTemporal `
-        -UseBasicParsing
-
-    if (-not (Test-Path -LiteralPath $MsiTemporal)) {
-        throw "No se ha descargado el MSI MySQL."
-    }
-
-    $sha =
-        (
-            Get-FileHash `
-                -LiteralPath $MsiTemporal `
-                -Algorithm SHA256
-        ).Hash.ToUpperInvariant()
-
-    if ($sha -ne $Sha256Mysql) {
-
-        Remove-Item `
-            -LiteralPath $MsiTemporal `
-            -Force `
-            -ErrorAction SilentlyContinue
-
-        throw "SHA256 incorrecto para MySQL MSI."
-    }
-
-    Write-Host "MySQL MSI              : SHA256 OK"
-
-    & $InstallerMysqlScript `
-        -Ejecutar `
-        -MsiPath $MsiTemporal
-
-    if ($LASTEXITCODE -ne 0) {
-        throw "La instalacion local de MySQL ha fallado."
-    }
-
-    Remove-Item `
-        -LiteralPath $MsiTemporal `
-        -Force `
-        -ErrorAction SilentlyContinue
-
-    $servicio =
-        Get-Service `
-            -Name $ServicioMysql `
-            -ErrorAction Stop
-}
-
-if ($servicio.Status -ne "Running") {
-    throw "GombethMySQL84 no esta Running."
-}
 
 # ============================================================
-# APROVISIONAMIENTO DE GOMBETHFACTURA
+# TEMPORAL UNICO POR PROCESO
+# Evita el problema detectado en Sandbox con dos procesos
+# escribiendo el mismo MSI/ZIP.
 # ============================================================
 
-if (
-    Test-Path `
-        -LiteralPath $CredencialRuntime
-) {
+$TempRoot =
+    Join-Path `
+        $env:TEMP `
+        ("GombethFactura-bootstrap-" + $PID)
 
-    Write-Host "Credencial runtime     : YA EXISTE"
+$ZipPath =
+    Join-Path `
+        $TempRoot `
+        $MysqlArchivo
 
-    exit 0
-}
+$ZipDownload =
+    "$ZipPath.download"
 
-if (-not (Test-Path -LiteralPath $BootstrapRoot)) {
+$VcExe =
+    Join-Path `
+        $TempRoot `
+        "vc_redist.x64.exe"
 
-    throw (
-        "MySQL esta instalado pero no existe " +
-        "la credencial bootstrap root."
-    )
-}
-
-$rootProtegido =
-    [System.IO.File]::ReadAllText(
-        $BootstrapRoot
-    ).Trim()
-
-$rootSecure =
-    ConvertTo-SecureString `
-        $rootProtegido
-
-$rootPassword =
-    [System.Net.NetworkCredential]::new(
-        "",
-        $rootSecure
-    ).Password
-
-if (
-    [string]::IsNullOrWhiteSpace(
-        $rootPassword
-    )
-) {
-
-    throw "No se pudo recuperar la password root."
-}
+New-Item `
+    -ItemType Directory `
+    -Path $TempRoot `
+    -Force |
+    Out-Null
 
 try {
 
-    $env:GOMBETH_MYSQL_ROOT_PASSWORD =
-        $rootPassword
+    # ========================================================
+    # INSTALAR MYSQL SOLO SI AUN NO EXISTE EL SERVICIO
+    # ========================================================
 
-    Write-Host "Aprovisionando GombethFactura..."
+    $ServicioActual =
+        Get-Service `
+            -Name $Servicio `
+            -ErrorAction SilentlyContinue
 
-    $proceso =
-        Start-Process `
-            -FilePath $AppExe `
-            -ArgumentList @(
-                "--gombeth.mysql-local.aprovisionar"
-            ) `
-            -Wait `
-            -PassThru
+    if ($null -eq $ServicioActual) {
 
-    if ($proceso.ExitCode -ne 0) {
+        # ====================================================
+        # VC++ RUNTIME
+        # ====================================================
 
-        throw (
-            "El aprovisionamiento de GombethFactura " +
-            "ha fallado. ExitCode=" +
-            $proceso.ExitCode
-        )
+        $VcInstalado =
+            $false
+
+        $RutasVc =
+            @(
+                "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64",
+                "HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+            )
+
+        foreach ($RutaVc in $RutasVc) {
+
+            if (Test-Path -LiteralPath $RutaVc) {
+
+                $Vc =
+                    Get-ItemProperty `
+                        -LiteralPath $RutaVc `
+                        -ErrorAction SilentlyContinue
+
+                if ($Vc.Installed -eq 1) {
+
+                    $VcInstalado =
+                        $true
+
+                    Write-Host "VC++ runtime           : YA INSTALADO"
+                    Write-Host "VC++ version           :" $Vc.Version
+
+                    break
+                }
+            }
+        }
+
+        if (-not $VcInstalado) {
+
+            Write-Host "VC++ runtime           : DESCARGANDO"
+
+            Invoke-WebRequest `
+                -Uri $VcUrl `
+                -OutFile $VcExe `
+                -UseBasicParsing
+
+            if (-not (Test-Path -LiteralPath $VcExe)) {
+                throw "No se pudo descargar VC++ Runtime."
+            }
+
+            $FirmaVc =
+                Get-AuthenticodeSignature `
+                    -FilePath $VcExe
+
+            if ($FirmaVc.Status -ne "Valid") {
+                throw (
+                    "Firma VC++ Runtime no valida: " +
+                    $FirmaVc.Status
+                )
+            }
+
+            if (
+                $null -eq $FirmaVc.SignerCertificate `
+                    -or
+                $FirmaVc.SignerCertificate.Subject -notmatch
+                    "Microsoft"
+            ) {
+                throw "El VC++ Runtime no esta firmado por Microsoft."
+            }
+
+            Write-Host "VC++ firma             : MICROSOFT OK"
+            Write-Host "VC++ runtime           : INSTALANDO"
+
+            $VcProceso =
+                Start-Process `
+                    -FilePath $VcExe `
+                    -ArgumentList @(
+                        "/install",
+                        "/quiet",
+                        "/norestart"
+                    ) `
+                    -Wait `
+                    -PassThru
+
+            if (
+                $VcProceso.ExitCode -notin @(
+                    0,
+                    1638,
+                    3010
+                )
+            ) {
+                throw (
+                    "VC++ Runtime fallo. ExitCode=" +
+                    $VcProceso.ExitCode
+                )
+            }
+
+            $VcInstalado =
+                $false
+
+            foreach ($RutaVc in $RutasVc) {
+
+                if (Test-Path -LiteralPath $RutaVc) {
+
+                    $Vc =
+                        Get-ItemProperty `
+                            -LiteralPath $RutaVc `
+                            -ErrorAction SilentlyContinue
+
+                    if ($Vc.Installed -eq 1) {
+                        $VcInstalado = $true
+                        break
+                    }
+                }
+            }
+
+            if (-not $VcInstalado) {
+                throw "VC++ Runtime no quedo instalado."
+            }
+
+            Write-Host "VC++ runtime           : OK"
+        }
+
+        # ====================================================
+        # DESCARGAR ZIP MYSQL
+        # ====================================================
+
+        Remove-Item `
+            -LiteralPath $ZipPath,$ZipDownload `
+            -Force `
+            -ErrorAction SilentlyContinue
+
+        Write-Host "Descargando MySQL $MysqlVersion..."
+
+        Invoke-WebRequest `
+            -Uri $MysqlUrl `
+            -OutFile $ZipDownload `
+            -UseBasicParsing
+
+        if (-not (Test-Path -LiteralPath $ZipDownload)) {
+            throw "No se descargo el ZIP MySQL."
+        }
+
+        $ZipItem =
+            Get-Item `
+                -LiteralPath $ZipDownload
+
+        if ($ZipItem.Length -ne $MysqlBytes) {
+            throw (
+                "Tamano ZIP MySQL inesperado. Esperado=" +
+                $MysqlBytes +
+                " Real=" +
+                $ZipItem.Length
+            )
+        }
+
+        $ZipSha =
+            (
+                Get-FileHash `
+                    -LiteralPath $ZipDownload `
+                    -Algorithm SHA256
+            ).Hash.ToUpperInvariant()
+
+        if ($ZipSha -ne $MysqlSha256) {
+            throw "SHA256 ZIP MySQL incorrecto."
+        }
+
+        Move-Item `
+            -LiteralPath $ZipDownload `
+            -Destination $ZipPath `
+            -Force
+
+        Write-Host "ZIP MySQL              : VALIDADO"
+
+        # ====================================================
+        # INSTALAR MYSQL DESDE ZIP
+        # ====================================================
+
+        & powershell.exe `
+            -NoProfile `
+            -ExecutionPolicy Bypass `
+            -File $InstallerMysqlScript `
+            -Ejecutar `
+            -ZipPath $ZipPath
+
+        if ($LASTEXITCODE -ne 0) {
+            throw (
+                "Instalacion MySQL desde ZIP fallo. ExitCode=" +
+                $LASTEXITCODE
+            )
+        }
     }
+    else {
+
+        Write-Host "Servicio MySQL         : YA EXISTE"
+    }
+
+    # ========================================================
+    # SERVICIO DEBE ESTAR RUNNING
+    # ========================================================
+
+    $ServicioActual =
+        Get-Service `
+            -Name $Servicio `
+            -ErrorAction Stop
+
+    if ($ServicioActual.Status -ne "Running") {
+
+        Start-Service `
+            -Name $Servicio
+
+        $ServicioActual =
+            Get-Service `
+                -Name $Servicio `
+                -ErrorAction Stop
+    }
+
+    if ($ServicioActual.Status -ne "Running") {
+        throw "GombethMySQL84 no esta Running."
+    }
+
+    Write-Host "Servicio MySQL         : RUNNING"
+
+    # ========================================================
+    # ROOT BOOTSTRAP DEBE EXISTIR
+    # ========================================================
+
+    if (-not (Test-Path -LiteralPath $BootstrapRoot)) {
+        throw "No existe mysql-root-bootstrap.dat."
+    }
+
+    $RootProtegido =
+        [System.IO.File]::ReadAllText(
+            $BootstrapRoot
+        ).Trim()
+
+    if ([string]::IsNullOrWhiteSpace($RootProtegido)) {
+        throw "mysql-root-bootstrap.dat esta vacio."
+    }
+
+    $SecureRoot =
+        ConvertTo-SecureString `
+            $RootProtegido
+
+    $CredencialRoot =
+        New-Object `
+            System.Management.Automation.PSCredential(
+                "root",
+                $SecureRoot
+            )
+
+    $RootPassword =
+        $CredencialRoot.
+            GetNetworkCredential().
+            Password
+
+    if ([string]::IsNullOrWhiteSpace($RootPassword)) {
+        throw "No se pudo recuperar el password root."
+    }
+
+    # ========================================================
+    # APROVISIONAR GombethFactura + gombeth_app
+    # ========================================================
+
+    $env:GOMBETH_MYSQL_ROOT_PASSWORD =
+        $RootPassword
+
+    try {
+
+        Write-Host "Aprovisionando GombethFactura..."
+
+        $ProcesoAprovisionar =
+            Start-Process `
+                -FilePath $AppExe `
+                -ArgumentList @(
+                    "--gombeth.mysql-local.aprovisionar"
+                ) `
+                -Wait `
+                -PassThru
+
+        if ($ProcesoAprovisionar.ExitCode -ne 0) {
+            throw (
+                "Aprovisionamiento MySQL fallo. ExitCode=" +
+                $ProcesoAprovisionar.ExitCode
+            )
+        }
+    }
+    finally {
+
+        Remove-Item `
+            Env:GOMBETH_MYSQL_ROOT_PASSWORD `
+            -ErrorAction SilentlyContinue
+
+        $RootPassword =
+            $null
+    }
+
+    # ========================================================
+    # VALIDACION FINAL
+    # ========================================================
+
+    if (-not (Test-Path -LiteralPath $CredencialRuntime)) {
+        throw "No se genero mysql-local.properties."
+    }
+
+    Remove-Item `
+        -LiteralPath $BootstrapRoot `
+        -Force
+
+    Write-Host ""
+    Write-Host "============================================================"
+    Write-Host " MYSQL LOCAL: BOOTSTRAP OK"
+    Write-Host "============================================================"
+    Write-Host "MySQL                  : 8.4.13"
+    Write-Host "Servicio               : GombethMySQL84 RUNNING"
+    Write-Host "GombethFactura         : APROVISIONADA"
+    Write-Host "gombeth_app            : APROVISIONADO"
+    Write-Host "Credencial runtime     : DPAPI"
+    Write-Host "Bootstrap root         : ELIMINADO"
+    Write-Host "AEAT                   : NO"
+    Write-Host "============================================================"
 }
 finally {
 
     Remove-Item `
-        Env:GOMBETH_MYSQL_ROOT_PASSWORD `
+        -LiteralPath $TempRoot `
+        -Recurse `
+        -Force `
         -ErrorAction SilentlyContinue
-
-    $rootPassword =
-        $null
 }
-
-if (
-    -not (
-        Test-Path `
-            -LiteralPath $CredencialRuntime
-    )
-) {
-
-    throw (
-        "El aprovisionamiento termino pero no existe " +
-        "mysql-local.properties."
-    )
-}
-
-Remove-Item `
-    -LiteralPath $BootstrapRoot `
-    -Force
-
-if (Test-Path -LiteralPath $BootstrapRoot) {
-    throw "No se pudo eliminar el bootstrap root."
-}
-
-Write-Host ""
-Write-Host "============================================================"
-Write-Host " MYSQL LOCAL: CONFIGURACION COMPLETADA"
-Write-Host "============================================================"
-Write-Host "MySQL                  : 8.4.13"
-Write-Host "Servicio               : GombethMySQL84 RUNNING"
-Write-Host "BBDD                    : GombethFactura"
-Write-Host "Usuario runtime        : gombeth_app"
-Write-Host "Credencial runtime     : DPAPI"
-Write-Host "Bootstrap root         : ELIMINADO"
-Write-Host "AEAT contactada        : NO"
-Write-Host "============================================================"
