@@ -13,6 +13,9 @@ import java.nio.file.Path;
  */
 public final class AprovisionarMysqlLocalCli {
 
+    public static final String ARGUMENTO =
+            "--gombeth.mysql-local.aprovisionar";
+
     public static final String ENV_ROOT_PASSWORD =
             "GOMBETH_MYSQL_ROOT_PASSWORD";
 
@@ -20,6 +23,33 @@ public final class AprovisionarMysqlLocalCli {
     }
 
     public static void main(String[] args)
+            throws Exception {
+
+        ejecutar();
+    }
+
+    public static boolean solicitado(
+            String[] args) {
+
+        if (args == null) {
+            return false;
+        }
+
+        for (String argumento : args) {
+
+            if (
+                    ARGUMENTO.equals(
+                            argumento
+                    )
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static void ejecutar()
             throws Exception {
 
         String passwordAdministrador =

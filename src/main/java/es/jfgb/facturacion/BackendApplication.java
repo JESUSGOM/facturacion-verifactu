@@ -2,6 +2,7 @@ package es.jfgb.facturacion;
 
 import es.jfgb.aprovisionamiento.AprovisionamientoInstalacionCli;
 import es.jfgb.facturacion.agent.MultitenantAgentApplication;
+import es.jfgb.facturacion.desktop.AprovisionarMysqlLocalCli;
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
 import es.jfgb.facturacion.desktop.ConfiguracionMysqlLocalDesktop;
 import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
@@ -18,6 +19,19 @@ public class BackendApplication {
 
     public static void main(String[] args)
             throws Exception {
+
+        if (
+                AprovisionarMysqlLocalCli
+                        .solicitado(
+                                args
+                        )
+        ) {
+
+            AprovisionarMysqlLocalCli
+                    .ejecutar();
+
+            return;
+        }
 
         /*
          * Comando administrativo explicito.
