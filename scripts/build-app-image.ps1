@@ -188,6 +188,9 @@ $jpackageArgs =
         "-Dspring.profiles.active=$springProfiles",
 
         "--java-options",
+        "-Dgombeth.app.dir=`$APPDIR",
+
+        "--java-options",
         "-Dserver.address=127.0.0.1",
 
         "--java-options",
