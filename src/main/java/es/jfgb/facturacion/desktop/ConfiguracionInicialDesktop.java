@@ -336,19 +336,36 @@ public final class ConfiguracionInicialDesktop {
                     parsearFormulario(
                             cuerpo
                     );
-            datos.put(
-                    "certificadoSha256",
-                    CertificadosAeatDesktop
-                            .validarSeleccion(
-                                    datos.get(
-                                            "certificadoSha256"
-                                    )
-                            )
-            );
+            boolean mysqlLocal =
+                    PerfilMysqlLocalDesktop.activo(
+                            null
+                    );
 
-            Properties propiedades =
+            String certificadoSolicitado =
+                    datos.get(
+                            "certificadoSha256"
+                    );
+
+            if (
+                    !mysqlLocal
+                            || (
+                                certificadoSolicitado != null
+                                        && !certificadoSolicitado.isBlank()
+                            )
+            ) {
+
+                datos.put(
+                        "certificadoSha256",
+                        CertificadosAeatDesktop
+                                .validarSeleccion(
+                                        certificadoSolicitado
+                                )
+                );
+            }
+Properties propiedades =
                     crearPropiedades(
-                            datos
+                            datos,
+                            mysqlLocal
                     );
 
             guardarConfiguracion(
@@ -396,7 +413,8 @@ public final class ConfiguracionInicialDesktop {
         if (!mysqlLocal) {
 
             return crearPropiedadesRemoto(
-                    datos
+                    datos,
+                    true
             );
         }
 
@@ -425,7 +443,8 @@ public final class ConfiguracionInicialDesktop {
 
         Properties propiedades =
                 crearPropiedadesRemoto(
-                        datosLocal
+                        datosLocal,
+                        false
                 );
 
         propiedades.setProperty(
@@ -449,7 +468,8 @@ public final class ConfiguracionInicialDesktop {
     }
 
     private static Properties crearPropiedadesRemoto(
-            Map<String, String> datos) {
+            Map<String, String> datos,
+            boolean certificadoObligatorio) {
         String dbUrl =
                 ConfianzaMysqlDesktop.urlBase();
 
@@ -466,15 +486,35 @@ public final class ConfiguracionInicialDesktop {
                         "dbPassword",
                         "La contraseña MySQL es obligatoria."
                 );
-        String certificadoSha256 =
-                CertificadosAeatDesktop
-                        .normalizarHuella(
-                                obligatorio(
-                                        datos,
-                                        "certificadoSha256",
-                                        "Debe seleccionar un certificado AEAT."
-                                )
+        String certificadoSolicitado =
+                certificadoObligatorio
+                        ? obligatorio(
+                                datos,
+                                "certificadoSha256",
+                                "Debe seleccionar un certificado AEAT."
+                        )
+                        : datos.get(
+                                "certificadoSha256"
                         );
+
+        String certificadoSha256;
+
+        if (
+                certificadoSolicitado == null
+                        || certificadoSolicitado.isBlank()
+        ) {
+
+            certificadoSha256 =
+                    "";
+        }
+        else {
+
+            certificadoSha256 =
+                    CertificadosAeatDesktop
+                            .normalizarHuella(
+                                    certificadoSolicitado
+                            );
+        }
 
         Properties propiedades =
                 new Properties();
@@ -751,12 +791,13 @@ public final class ConfiguracionInicialDesktop {
     }
 
     /**
-     * En la instalacion comercial MySQL local el usuario final
-     * no necesita conocer ni introducir credenciales de BBDD.
+     * Adapta el asistente inicial al perfil comercial mysql-local.
      *
-     * Se ocultan tanto el propio input como el contenedor habitual
-     * que lo contiene. El modo desktop remoto conserva el formulario
-     * anterior sin modificaciones.
+     * La BBDD ya esta aprovisionada en el propio equipo y sus
+     * credenciales se gestionan mediante DPAPI.
+     *
+     * El certificado AEAT puede quedar pendiente durante el primer
+     * arranque. Los envios y consultas permanecen bloqueados.
      */
     static String adaptarHtmlMysqlLocal(
             String html,
@@ -770,10 +811,65 @@ public final class ConfiguracionInicialDesktop {
             return html;
         }
 
+        String resultado =
+                html;
+
+        resultado =
+                resultado.replace(
+                        "Servidor MySQL: mysql-8401.dinaserver.com<br>",
+                        "Servidor MySQL: 127.0.0.1<br>"
+                );
+
+        resultado =
+                resultado.replace(
+                        "Base de datos: FacturacionGombethTLS<br>",
+                        "Base de datos: GombethFactura<br>"
+                );
+
+        resultado =
+                resultado.replace(
+                        "Seguridad: TLS con VERIFY_CA",
+                        "Acceso: local, solo en este equipo"
+                );
+
+        /*
+         * El selector permanece visible por si el cliente ya tiene
+         * instalado su certificado. Solo eliminamos el required.
+         */
+        resultado =
+                resultado.replaceFirst(
+                        "(?s)(<select name=\"certificadoSha256\"\\s*)required",
+                        "$1"
+                );
+
+        /*
+         * Cuando Windows-MY no contiene certificados, el valor vacio
+         * debe ser seleccionable para completar el primer arranque.
+         */
+        resultado =
+                resultado.replace(
+                        "<option value=\"\" disabled selected>",
+                        "<option value=\"\" selected>"
+                );
+
+        /*
+         * Añadimos una indicacion local sin depender de la maquetacion
+         * exacta del parrafo existente.
+         */
+        resultado =
+                resultado.replace(
+                        "La comunicación real con AEAT permanecerá",
+                        "El certificado AEAT puede configurarse mas adelante, "
+                                + "antes de habilitar VERI*FACTU.<br>"
+                                + "La comunicación real con AEAT permanecerá"
+                );
+
         String estilo = """
                 <style id="gombeth-mysql-local">
                 input[name="dbUsuario"],
                 input[name="dbPassword"],
+                label:has(+ input[name="dbUsuario"]),
+                label:has(+ input[name="dbPassword"]),
                 label:has(input[name="dbUsuario"]),
                 label:has(input[name="dbPassword"]),
                 div:has(input[name="dbUsuario"]),
@@ -783,15 +879,15 @@ public final class ConfiguracionInicialDesktop {
                 </style>
                 """;
 
-        if (html.contains("</head>")) {
+        if (resultado.contains("</head>")) {
 
-            return html.replace(
+            return resultado.replace(
                     "</head>",
                     estilo + "</head>"
             );
         }
 
-        return estilo + html;
+        return estilo + resultado;
     }
     private static void responderHtml(
             HttpExchange intercambio,
