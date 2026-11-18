@@ -836,6 +836,25 @@ Properties propiedades =
          * El selector permanece visible por si el cliente ya tiene
          * instalado su certificado. Solo eliminamos el required.
          */
+        /*
+         * En mysql-local las credenciales de BBDD se gestionan
+         * internamente mediante DPAPI.
+         *
+         * Estos controles permanecen en el formulario base para
+         * conservar intacto el modo remoto, pero en el formulario
+         * local están ocultos y no deben bloquear la validacion HTML5.
+         */
+        resultado =
+                resultado.replaceFirst(
+                        "(?s)(<input name=\"dbUsuario\"[^>]*?)\\s+required([^>]*>)",
+                        "$1$2"
+                );
+
+        resultado =
+                resultado.replaceFirst(
+                        "(?s)(<input name=\"dbPassword\"[^>]*?)\\s+required([^>]*>)",
+                        "$1$2"
+                );
         resultado =
                 resultado.replaceFirst(
                         "(?s)(<select name=\"certificadoSha256\"\\s*)required",

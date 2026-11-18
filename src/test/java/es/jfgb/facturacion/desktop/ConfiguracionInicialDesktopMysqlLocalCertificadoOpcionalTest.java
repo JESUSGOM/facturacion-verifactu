@@ -242,4 +242,57 @@ class ConfiguracionInicialDesktopMysqlLocalCertificadoOpcionalTest {
                         )
         );
     }
+
+    @Test
+    void formularioMysqlLocalNoBloqueaSubmitPorCredencialesOcultas()
+            throws Exception {
+
+        Method formulario =
+                ConfiguracionInicialDesktop.class
+                        .getDeclaredMethod(
+                                "formulario",
+                                String.class
+                        );
+
+        formulario.setAccessible(
+                true
+        );
+
+        String html =
+                (String) formulario.invoke(
+                        null,
+                        ""
+                );
+
+        String local =
+                ConfiguracionInicialDesktop
+                        .adaptarHtmlMysqlLocal(
+                                html,
+                                true
+                        );
+
+        assertFalse(
+                local.matches(
+                        "(?s).*<input name=\"dbUsuario\"[^>]*\\brequired\\b[^>]*>.*"
+                )
+        );
+
+        assertFalse(
+                local.matches(
+                        "(?s).*<input name=\"dbPassword\"[^>]*\\brequired\\b[^>]*>.*"
+                )
+        );
+
+        assertTrue(
+                html.matches(
+                        "(?s).*<input name=\"dbUsuario\"[^>]*\\brequired\\b[^>]*>.*"
+                )
+        );
+
+        assertTrue(
+                html.matches(
+                        "(?s).*<input name=\"dbPassword\"[^>]*\\brequired\\b[^>]*>.*"
+                )
+        );
+    }
 }
