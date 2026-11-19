@@ -245,6 +245,16 @@ $instalarMysqlOrigen =
         $mysqlLocalOrigen `
         "instalar-mysql84-local.ps1"
 
+$mysqlPayloadOrigen =
+    Join-Path `
+        $backend `
+        "target\mysql-local\mysql-8.4.13-winx64.zip"
+
+$vcPayloadOrigen =
+    Join-Path `
+        $backend `
+        "target\mysql-local\vc_redist.x64.exe"
+
 foreach ($archivo in @(
     $bootstrapMysqlOrigen,
     $instalarMysqlOrigen
@@ -252,6 +262,65 @@ foreach ($archivo in @(
 
     if (-not (Test-Path -LiteralPath $archivo)) {
         throw "Falta script MySQL para app-image: $archivo"
+    }
+}
+
+$requierePayloadMysql =
+    $springProfiles -eq "prod,desktop,mysql-local"
+
+if ($requierePayloadMysql) {
+
+    foreach ($archivo in @(
+        $mysqlPayloadOrigen,
+        $vcPayloadOrigen
+    )) {
+
+        if (-not (Test-Path -LiteralPath $archivo)) {
+            throw "Falta payload offline para app-image: $archivo"
+        }
+    }
+
+    $mysqlSha =
+        (
+            Get-FileHash `
+                -LiteralPath $mysqlPayloadOrigen `
+                -Algorithm SHA256
+        ).Hash.ToUpperInvariant()
+
+    if (
+        $mysqlSha -ne
+        "E9CD98B1D23F122987B1AFCA26AD942EFEC5891481103D48AE3CDE237FA3EA54"
+    ) {
+        throw "SHA256 payload MySQL inesperado."
+    }
+
+    $vcSha =
+        (
+            Get-FileHash `
+                -LiteralPath $vcPayloadOrigen `
+                -Algorithm SHA256
+        ).Hash.ToUpperInvariant()
+
+    if (
+        $vcSha -ne
+        "9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9"
+    ) {
+        throw "SHA256 payload VC++ inesperado."
+    }
+
+    $firmaVc =
+        Get-AuthenticodeSignature `
+            -FilePath $vcPayloadOrigen
+
+    if ($firmaVc.Status -ne "Valid") {
+        throw "Firma del payload VC++ no valida."
+    }
+
+    if (
+        $null -eq $firmaVc.SignerCertificate -or
+        $firmaVc.SignerCertificate.Subject -notmatch "Microsoft"
+    ) {
+        throw "Firmante del payload VC++ inesperado."
     }
 }
 
@@ -283,6 +352,33 @@ Copy-Item `
             "instalar-mysql84-local.ps1"
     ) `
     -Force
+
+if ($requierePayloadMysql) {
+
+    Copy-Item `
+        -LiteralPath $mysqlPayloadOrigen `
+        -Destination (
+            Join-Path `
+                $mysqlLocalDestino `
+                "mysql-8.4.13-winx64.zip"
+        ) `
+        -Force
+
+    Copy-Item `
+        -LiteralPath $vcPayloadOrigen `
+        -Destination (
+            Join-Path `
+                $mysqlLocalDestino `
+                "vc_redist.x64.exe"
+        ) `
+        -Force
+
+    Write-Host "Payload MySQL offline    : OK"
+}
+else {
+
+    Write-Host "Payload MySQL offline    : NO REQUERIDO"
+}
 
 Write-Host "Scripts MySQL app-image : OK"
 

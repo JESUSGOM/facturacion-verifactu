@@ -17,8 +17,10 @@ $MysqlVersion =
 $MysqlArchivo =
     "mysql-8.4.13-winx64.zip"
 
-$MysqlUrl =
-    "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13-winx64.zip"
+$MysqlPayload =
+    Join-Path `
+        $PSScriptRoot `
+        $MysqlArchivo
 
 $MysqlSha256 =
     "E9CD98B1D23F122987B1AFCA26AD942EFEC5891481103D48AE3CDE237FA3EA54"
@@ -26,8 +28,19 @@ $MysqlSha256 =
 $MysqlBytes =
     281154912
 
-$VcUrl =
-    "https://aka.ms/vc14/vc_redist.x64.exe"
+$VcArchivo =
+    "vc_redist.x64.exe"
+
+$VcPayload =
+    Join-Path `
+        $PSScriptRoot `
+        $VcArchivo
+
+$VcSha256 =
+    "9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9"
+
+$VcBytes =
+    18863624
 
 $ConfigDir =
     Join-Path `
@@ -280,12 +293,35 @@ try {
 
         if (-not $VcInstalado) {
 
-            Write-Host "VC++ runtime           : DESCARGANDO"
+            Write-Host "VC++ runtime           : PAYLOAD LOCAL"
 
-            Invoke-WebRequest `
-                -Uri $VcUrl `
-                -OutFile $VcExe `
-                -UseBasicParsing
+            if (-not (Test-Path -LiteralPath $VcPayload)) {
+                throw "No existe vc_redist.x64.exe empaquetado."
+            }
+
+            $VcPayloadItem =
+                Get-Item `
+                    -LiteralPath $VcPayload
+
+            if ($VcPayloadItem.Length -ne $VcBytes) {
+                throw "Tamano VC++ empaquetado inesperado."
+            }
+
+            $VcPayloadSha =
+                (
+                    Get-FileHash `
+                        -LiteralPath $VcPayload `
+                        -Algorithm SHA256
+                ).Hash.ToUpperInvariant()
+
+            if ($VcPayloadSha -ne $VcSha256) {
+                throw "SHA256 VC++ empaquetado incorrecto."
+            }
+
+            Copy-Item `
+                -LiteralPath $VcPayload `
+                -Destination $VcExe `
+                -Force
 
             if (-not (Test-Path -LiteralPath $VcExe)) {
                 throw "No se pudo descargar VC++ Runtime."
@@ -373,12 +409,16 @@ try {
             -Force `
             -ErrorAction SilentlyContinue
 
-        Write-Host "Descargando MySQL $MysqlVersion..."
+        Write-Host "MySQL $MysqlVersion    : PAYLOAD LOCAL"
 
-        Invoke-WebRequest `
-            -Uri $MysqlUrl `
-            -OutFile $ZipDownload `
-            -UseBasicParsing
+        if (-not (Test-Path -LiteralPath $MysqlPayload)) {
+            throw "No existe ZIP MySQL empaquetado."
+        }
+
+        Copy-Item `
+            -LiteralPath $MysqlPayload `
+            -Destination $ZipDownload `
+            -Force
 
         if (-not (Test-Path -LiteralPath $ZipDownload)) {
             throw "No se descargo el ZIP MySQL."
