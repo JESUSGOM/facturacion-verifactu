@@ -62,6 +62,13 @@ public class QrFacturaService {
                 );
     }
 
+    public boolean esEntornoPruebas() {
+
+        return URL_PRUEBAS.equals(
+                baseUrl
+        );
+    }
+
     @Transactional(readOnly = true)
     public String construirUrl(
             Long empresaId,

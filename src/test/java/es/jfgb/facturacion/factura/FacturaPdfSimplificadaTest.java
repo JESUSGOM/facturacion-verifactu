@@ -165,6 +165,120 @@ class FacturaPdfSimplificadaTest {
         );
     }
 
+    @Test
+    void ticketF2EnPruebasMuestraMarcaVisible()
+            throws Exception {
+
+        when(
+                facturaService.obtener(
+                        1L,
+                        100L
+                )
+        ).thenReturn(
+                respuestaF2()
+        );
+
+        when(
+                facturaRepository.findByIdAndEmpresa_Id(
+                        100L,
+                        1L
+                )
+        ).thenReturn(
+                Optional.of(
+                        facturaPersistida()
+                )
+        );
+
+        when(
+                qrFacturaService.generarPng(
+                        1L,
+                        100L
+                )
+        ).thenReturn(
+                crearPng()
+        );
+
+        when(
+                qrFacturaService.esEntornoPruebas()
+        ).thenReturn(
+                true
+        );
+
+        byte[] pdf =
+                service.generarTicket(
+                        1L,
+                        100L
+                );
+
+        assertNotNull(
+                pdf
+        );
+
+        PdfReader reader =
+                new PdfReader(
+                        pdf
+                );
+
+        String textoPdf;
+
+        try {
+
+            assertTrue(
+                    reader.getNumberOfPages() == 1
+            );
+
+            double anchoMm =
+                    reader
+                            .getPageSize(
+                                    1
+                            )
+                            .getWidth()
+                            * 25.4
+                            / 72.0;
+
+            assertTrue(
+                    Math.abs(
+                            anchoMm - 80.0
+                    ) < 0.20,
+                    "Ancho obtenido: " + anchoMm
+            );
+
+            PdfTextExtractor extractor =
+                    new PdfTextExtractor(
+                            reader
+                    );
+
+            textoPdf =
+                    extractor
+                            .getTextFromPage(
+                                    1
+                            )
+                            .replaceAll(
+                                    "\\s+",
+                                    " "
+                            )
+                            .trim();
+
+        } finally {
+
+            reader.close();
+        }
+
+        assertTrue(
+                textoPdf.contains(
+                        "VERI*FACTU"
+                ),
+                textoPdf
+        );
+
+        assertTrue(
+                textoPdf.contains(
+                        "ENTORNO DE PRUEBAS"
+                ),
+                textoPdf
+        );
+    }
+
     private Factura facturaPersistida() {
 
         Factura factura =

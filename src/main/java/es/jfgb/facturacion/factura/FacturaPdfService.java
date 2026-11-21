@@ -166,7 +166,8 @@ public class FacturaPdfService {
 
             agregarQr(
                     documento,
-                    qrPng
+                    qrPng,
+                    false
             );
 
             /*
@@ -458,7 +459,8 @@ public class FacturaPdfService {
              */
             agregarQr(
                     documento,
-                    qrPng
+                    qrPng,
+                    true
             );
 
             /*
@@ -1225,7 +1227,9 @@ public class FacturaPdfService {
 
     private void agregarQr(
             Document documento,
-            byte[] qrPng) throws Exception {
+            byte[] qrPng,
+            boolean mostrarEntornoPruebas)
+            throws Exception {
 
         Font fuenteQr =
                 new Font(
@@ -1301,6 +1305,37 @@ public class FacturaPdfService {
         documento.add(
                 verifactu
         );
+
+        if (
+                mostrarEntornoPruebas
+                        && qrFacturaService.esEntornoPruebas()
+        ) {
+
+            Font fuentePruebas =
+                    new Font(
+                            Font.HELVETICA,
+                            8,
+                            Font.BOLD
+                    );
+
+            Paragraph entornoPruebas =
+                    new Paragraph(
+                            "ENTORNO DE PRUEBAS",
+                            fuentePruebas
+                    );
+
+            entornoPruebas.setAlignment(
+                    Element.ALIGN_CENTER
+            );
+
+            entornoPruebas.setSpacingAfter(
+                    mm(4)
+            );
+
+            documento.add(
+                    entornoPruebas
+            );
+        }
     }
 
     private void agregarCabecera(

@@ -202,6 +202,24 @@ class QrFacturaServiceTest {
         );
     }
 
+    @Test
+    void informaSiEstaEnEntornoDePruebas() {
+
+        assertTrue(
+                service.esEntornoPruebas()
+        );
+
+        QrFacturaService serviceProduccion =
+                new QrFacturaService(
+                        registroRepository,
+                        "PRODUCCION"
+                );
+
+        assertTrue(
+                !serviceProduccion.esEntornoPruebas()
+        );
+    }
+
     private void prepararRepositorio(
             RegistroFacturacion registro) {
 
