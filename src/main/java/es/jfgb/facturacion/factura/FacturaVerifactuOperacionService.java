@@ -4,7 +4,9 @@ import es.jfgb.facturacion.verifactu.RegistroFacturacionResponse;
 import es.jfgb.facturacion.verifactu.RegistroFacturacionService;
 import es.jfgb.facturacion.verifactu.ServicioEnvioVerifactu;
 import es.jfgb.facturacion.verifactu.TipoRegistroFacturacion;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class FacturaVerifactuOperacionService {
@@ -44,14 +46,51 @@ public class FacturaVerifactuOperacionService {
             Long empresaId,
             Long facturaId) {
 
-        servicioEnvioVerifactu
-                .comprobarDisponible();
+        boolean envioDisponible =
+                true;
+
+        try {
+
+            servicioEnvioVerifactu
+                    .comprobarDisponible();
+
+        } catch (ResponseStatusException e) {
+
+            boolean envioDeshabilitado =
+                    e.getStatusCode().value()
+                            == HttpStatus.SERVICE_UNAVAILABLE.value()
+                            && (
+                            "El envio VERI*FACTU esta deshabilitado "
+                                    + "por configuracion"
+                    ).equals(
+                            e.getReason()
+                    );
+
+            if (!envioDeshabilitado) {
+                throw e;
+            }
+
+            /*
+             * Modo local seguro:
+             *
+             * - se permite emitir y generar el registro fiscal;
+             * - no se crea intento de envio;
+             * - no se llama al proveedor;
+             * - no se contacta AEAT.
+             */
+            envioDisponible =
+                    false;
+        }
 
         FacturaResponse factura =
                 facturaService.emitir(
                         empresaId,
                         facturaId
                 );
+
+        if (!envioDisponible) {
+            return factura;
+        }
 
         RegistroFacturacionResponse registro =
                 registroFacturacionService
@@ -68,7 +107,6 @@ public class FacturaVerifactuOperacionService {
 
         return factura;
     }
-
     /**
      * Genera la anulacion y remite inmediatamente el registro
      * VERI*FACTU correspondiente.

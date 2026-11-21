@@ -140,6 +140,73 @@ class FacturaVerifactuOperacionServiceTest {
     }
 
     @Test
+    void emitirLocalmenteSiEnvioEstaDeshabilitadoPorConfiguracion() {
+
+        Long empresaId =
+                1L;
+
+        Long facturaId =
+                20L;
+
+        FacturaResponse respuesta =
+                mock(
+                        FacturaResponse.class
+                );
+
+        ResponseStatusException envioDeshabilitado =
+                new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "El envio VERI*FACTU esta deshabilitado "
+                                + "por configuracion"
+                );
+
+        doThrow(
+                envioDeshabilitado
+        ).when(
+                servicioEnvioVerifactu
+        ).comprobarDisponible();
+
+        when(
+                facturaService.emitir(
+                        empresaId,
+                        facturaId
+                )
+        ).thenReturn(
+                respuesta
+        );
+
+        FacturaResponse resultado =
+                service.emitir(
+                        empresaId,
+                        facturaId
+                );
+
+        assertSame(
+                respuesta,
+                resultado
+        );
+
+        verify(
+                servicioEnvioVerifactu
+        ).comprobarDisponible();
+
+        verify(
+                facturaService
+        ).emitir(
+                empresaId,
+                facturaId
+        );
+
+        verifyNoInteractions(
+                registroFacturacionService
+        );
+
+        verifyNoMoreInteractions(
+                servicioEnvioVerifactu
+        );
+    }
+
+    @Test
     void emitirNoConfirmaFacturaSiVerifactuNoEstaDisponible() {
 
         ResponseStatusException error =
