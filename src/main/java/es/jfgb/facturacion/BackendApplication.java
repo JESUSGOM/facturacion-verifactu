@@ -5,6 +5,7 @@ import es.jfgb.facturacion.agent.MultitenantAgentApplication;
 import es.jfgb.facturacion.desktop.AprovisionarMysqlLocalCli;
 import es.jfgb.facturacion.desktop.BootstrapMysqlLocalDesktop;
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
+import es.jfgb.facturacion.desktop.InstanciaUnicaDesktop;
 import es.jfgb.facturacion.desktop.ConfiguracionMysqlLocalDesktop;
 import es.jfgb.facturacion.desktop.ConfianzaMysqlDesktop;
 import es.jfgb.facturacion.desktop.CredencialesDesktop;
@@ -97,7 +98,22 @@ public class BackendApplication {
                     args
             );
 
-            ConfiguracionInicialDesktop.prepararSiNecesario(
+            /*
+         * El ejecutable jpackage crea un proceso launcher y otro
+         * proceso JVM. Eso es normal.
+         *
+         * Lo que debe impedirse es que un segundo doble clic
+         * cree otra JVM Spring intentando ocupar otra vez 8081.
+         */
+        if (
+                !InstanciaUnicaDesktop
+                        .adquirirSiNecesario(
+                                args
+                        )
+        ) {
+            return;
+        }
+        ConfiguracionInicialDesktop.prepararSiNecesario(
                     args
             );
 
