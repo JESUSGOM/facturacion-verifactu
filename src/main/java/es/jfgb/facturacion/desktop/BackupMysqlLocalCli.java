@@ -16,8 +16,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Copia logica de seguridad de la BBDD MySQL local.
@@ -40,6 +42,9 @@ public final class BackupMysqlLocalCli {
 
     static final String NOMBRE_BASE =
             ConfiguracionMysqlLocalDesktop.BASE_DATOS;
+
+    static final int MAX_BACKUPS =
+            30;
 
     private static final DateTimeFormatter FORMATO_FECHA =
             DateTimeFormatter.ofPattern(
@@ -228,6 +233,25 @@ public final class BackupMysqlLocalCli {
             completado =
                     true;
 
+            int eliminados =
+                    0;
+
+            try {
+
+                eliminados =
+                        aplicarRetencion(
+                                directorio,
+                                MAX_BACKUPS
+                        );
+            }
+            catch (IOException e) {
+
+                System.err.println(
+                        "ADVERTENCIA RETENCION BACKUP: "
+                                + e.getMessage()
+                );
+            }
+
             System.out.println(
                     "BACKUP MYSQL LOCAL: OK"
             );
@@ -252,6 +276,16 @@ public final class BackupMysqlLocalCli {
             System.out.println(
                     "SHA256: "
                             + sha256
+            );
+
+            System.out.println(
+                    "RETENCION: "
+                            + MAX_BACKUPS
+            );
+
+            System.out.println(
+                    "BACKUPS ELIMINADOS: "
+                            + eliminados
             );
         }
         finally {
@@ -474,6 +508,103 @@ public final class BackupMysqlLocalCli {
         );
     }
 
+    static int aplicarRetencion(
+            Path directorio,
+            int maxBackups)
+            throws IOException {
+
+        if (
+                directorio == null
+                        || !Files.isDirectory(
+                                directorio
+                        )
+        ) {
+
+            throw new IllegalArgumentException(
+                    "El directorio de backups no es valido."
+            );
+        }
+
+        if (maxBackups < 1) {
+
+            throw new IllegalArgumentException(
+                    "La retencion debe ser al menos 1."
+            );
+        }
+
+        List<Path> backups;
+
+        try (
+                Stream<Path> stream =
+                        Files.list(
+                                directorio
+                        )
+        ) {
+
+            backups =
+                    stream
+                            .filter(
+                                    Files::isRegularFile
+                            )
+                            .filter(
+                                    path ->
+                                            path
+                                                    .getFileName()
+                                                    .toString()
+                                                    .matches(
+                                                            "GombethFactura-"
+                                                                    + "\\d{8}-"
+                                                                    + "\\d{6}-"
+                                                                    + "\\d{3}"
+                                                                    + "\\.sql"
+                                                    )
+                            )
+                            .sorted(
+                                    Comparator
+                                            .comparing(
+                                                    (Path path) ->
+                                                            path
+                                                                    .getFileName()
+                                                                    .toString()
+                                            )
+                                            .reversed()
+                            )
+                            .toList();
+        }
+
+        int eliminados =
+                0;
+
+        for (
+                int i = maxBackups;
+                i < backups.size();
+                i++
+        ) {
+
+            Path sql =
+                    backups.get(
+                            i
+                    );
+
+            Path sha =
+                    sql.resolveSibling(
+                            sql.getFileName()
+                                    + ".sha256"
+                    );
+
+            Files.deleteIfExists(
+                    sql
+            );
+
+            Files.deleteIfExists(
+                    sha
+            );
+
+            eliminados++;
+        }
+
+        return eliminados;
+    }
     static String sha256(
             Path fichero)
             throws IOException,

@@ -192,6 +192,121 @@ class BackupMysqlLocalCliTest {
     }
 
     @Test
+    void conservaSoloLasUltimasTreintaCopias()
+            throws Exception {
+
+        for (int i = 0; i < 32; i++) {
+
+            String nombre =
+                    String.format(
+                            "GombethFactura-20261123-12%02d00-000.sql",
+                            i
+                    );
+
+            Path sql =
+                    temporal.resolve(
+                            nombre
+                    );
+
+            Path sha =
+                    temporal.resolve(
+                            nombre + ".sha256"
+                    );
+
+            Files.writeString(
+                    sql,
+                    "backup-" + i,
+                    StandardCharsets.UTF_8
+            );
+
+            Files.writeString(
+                    sha,
+                    "sha-" + i,
+                    StandardCharsets.UTF_8
+            );
+        }
+
+        int eliminados =
+                BackupMysqlLocalCli
+                        .aplicarRetencion(
+                                temporal,
+                                30
+                        );
+
+        assertEquals(
+                2,
+                eliminados
+        );
+
+        long restantes;
+
+        try (
+                var stream =
+                        Files.list(
+                                temporal
+                        )
+        ) {
+
+            restantes =
+                    stream
+                            .filter(
+                                    path ->
+                                            path
+                                                    .getFileName()
+                                                    .toString()
+                                                    .endsWith(
+                                                            ".sql"
+                                                    )
+                            )
+                            .count();
+        }
+
+        assertEquals(
+                30,
+                restantes
+        );
+
+        assertFalse(
+                Files.exists(
+                        temporal.resolve(
+                                "GombethFactura-20261123-120000-000.sql"
+                        )
+                )
+        );
+
+        assertFalse(
+                Files.exists(
+                        temporal.resolve(
+                                "GombethFactura-20261123-120100-000.sql"
+                        )
+                )
+        );
+
+        assertFalse(
+                Files.exists(
+                        temporal.resolve(
+                                "GombethFactura-20261123-120000-000.sql.sha256"
+                        )
+                )
+        );
+
+        assertTrue(
+                Files.exists(
+                        temporal.resolve(
+                                "GombethFactura-20261123-123100-000.sql"
+                        )
+                )
+        );
+
+        assertTrue(
+                Files.exists(
+                        temporal.resolve(
+                                "GombethFactura-20261123-123100-000.sql.sha256"
+                        )
+                )
+        );
+    }
+    @Test
     void calculaSha256DelBackup() throws Exception {
 
         Path fichero =
