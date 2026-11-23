@@ -3,6 +3,7 @@ package es.jfgb.facturacion.desktop;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.cert.Certificate;
+import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -11,6 +12,10 @@ import java.util.Enumeration;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+
+import javax.naming.InvalidNameException;
+import javax.naming.ldap.LdapName;
+import javax.naming.ldap.Rdn;
 
 /**
  * Acceso al almacen personal de certificados de Windows
@@ -22,6 +27,12 @@ final class CertificadosAeatDesktop {
 
     private static final String WINDOWS_MY =
             "Windows-MY";
+
+    private static final String OID_CLIENT_AUTH =
+            "1.3.6.1.5.5.7.3.2";
+
+    private static final String OID_CODE_SIGNING =
+            "1.3.6.1.5.5.7.3.3";
 
     private CertificadosAeatDesktop() {
     }
@@ -115,6 +126,10 @@ final class CertificadosAeatDesktop {
                     continue;
                 }
 
+                if (!esCandidatoAeat(x509)) {
+                    continue;
+                }
+
                 String huella =
                         calcularHuellaSha256(
                                 x509
@@ -202,12 +217,98 @@ final class CertificadosAeatDesktop {
 
             throw new IllegalArgumentException(
                     "El certificado seleccionado ya no esta "
-                            + "disponible, no esta vigente "
-                            + "o no tiene clave privada."
+                            + "disponible, no esta vigente, "
+                            + "no tiene clave privada o no es "
+                            + "apto para autenticacion AEAT."
             );
         }
 
         return normalizada;
+    }
+
+    private static boolean esCandidatoAeat(
+            X509Certificate certificado) {
+
+        final List<String> usosExtendidos;
+
+        try {
+
+            usosExtendidos =
+                    certificado.getExtendedKeyUsage();
+        }
+        catch (CertificateParsingException e) {
+
+            return false;
+        }
+
+        return usosPermitidosParaAeat(
+                usosExtendidos
+        )
+                && tieneIdentidadFiscal(
+                        certificado
+                                .getSubjectX500Principal()
+                                .getName()
+                );
+    }
+
+    static boolean usosPermitidosParaAeat(
+            List<String> usosExtendidos) {
+
+        if (usosExtendidos == null) {
+            return false;
+        }
+
+        return usosExtendidos.contains(
+                OID_CLIENT_AUTH
+        )
+                && !usosExtendidos.contains(
+                        OID_CODE_SIGNING
+                );
+    }
+
+    static boolean tieneIdentidadFiscal(
+            String subject) {
+
+        if (
+                subject == null
+                        || subject.isBlank()
+        ) {
+
+            return false;
+        }
+
+        try {
+
+            LdapName nombre =
+                    new LdapName(subject);
+
+            for (Rdn rdn : nombre.getRdns()) {
+
+                String tipo =
+                        rdn.getType();
+
+                if (esAtributoIdentidadFiscal(tipo)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (InvalidNameException e) {
+
+            return false;
+        }
+    }
+
+    private static boolean esAtributoIdentidadFiscal(
+            String tipo) {
+
+        return "SERIALNUMBER".equalsIgnoreCase(tipo)
+                || "2.5.4.5".equalsIgnoreCase(tipo)
+                || "OID.2.5.4.5".equalsIgnoreCase(tipo)
+                || "ORGANIZATIONIDENTIFIER".equalsIgnoreCase(tipo)
+                || "2.5.4.97".equalsIgnoreCase(tipo)
+                || "OID.2.5.4.97".equalsIgnoreCase(tipo);
     }
 
     private static String calcularHuellaSha256(

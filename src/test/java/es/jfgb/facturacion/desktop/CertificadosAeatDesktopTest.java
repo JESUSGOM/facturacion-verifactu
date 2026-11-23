@@ -3,7 +3,9 @@ package es.jfgb.facturacion.desktop;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CertificadosAeatDesktopTest {
 
@@ -54,4 +56,94 @@ class CertificadosAeatDesktopTest {
                                 )
         );
     }
+
+    @Test
+    void aceptaClientAuthenticationSinCodeSigning() {
+
+        assertTrue(
+                CertificadosAeatDesktop
+                        .usosPermitidosParaAeat(
+                                java.util.List.of(
+                                        "1.3.6.1.5.5.7.3.2",
+                                        "1.3.6.1.4.1.311.10.3.12"
+                                )
+                        )
+        );
+    }
+
+    @Test
+    void rechazaCertificadoDeFirmaDeCodigo() {
+
+        assertFalse(
+                CertificadosAeatDesktop
+                        .usosPermitidosParaAeat(
+                                java.util.List.of(
+                                        "1.3.6.1.5.5.7.3.2",
+                                        "1.3.6.1.5.5.7.3.3"
+                                )
+                        )
+        );
+    }
+
+    @Test
+    void rechazaCertificadoSinClientAuthentication() {
+
+        assertFalse(
+                CertificadosAeatDesktop
+                        .usosPermitidosParaAeat(
+                                java.util.List.of(
+                                        "1.3.6.1.5.5.7.3.3"
+                                )
+                        )
+        );
+    }
+
+    @Test
+    void rechazaCertificadoSinEku() {
+
+        assertFalse(
+                CertificadosAeatDesktop
+                        .usosPermitidosParaAeat(
+                                null
+                        )
+        );
+    }
+
+    @Test
+    void aceptaIdentidadConSerialNumber() {
+
+        assertTrue(
+                CertificadosAeatDesktop
+                        .tieneIdentidadFiscal(
+                                "CN=Persona Prueba,"
+                                        + "2.5.4.5=IDCES-12345678Z,"
+                                        + "C=ES"
+                        )
+        );
+    }
+
+    @Test
+    void aceptaIdentidadConOrganizationIdentifier() {
+
+        assertTrue(
+                CertificadosAeatDesktop
+                        .tieneIdentidadFiscal(
+                                "CN=Empresa Prueba,"
+                                        + "2.5.4.97=VATES-B12345678,"
+                                        + "C=ES"
+                        )
+        );
+    }
+
+    @Test
+    void rechazaCertificadoCorporativoSinIdentidadFiscal() {
+
+        assertFalse(
+                CertificadosAeatDesktop
+                        .tieneIdentidadFiscal(
+                                "CN=855627f1-786e-45d1-9101-74e1eec8a9c4"
+                        )
+        );
+    }
+
 }
