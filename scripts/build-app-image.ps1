@@ -164,7 +164,7 @@ $jpackageArgs =
         $jarName,
 
         "--app-version",
-        "1.0.2.0",
+        "1.0.3.0",
 
         "--vendor",
         "Gombeth Software Solutions",

@@ -17,7 +17,7 @@ final class IdentidadProductorSif {
             "GF";
 
     static final String VERSION =
-            "1.0.2.0";
+            "1.0.3.0";
 
     static final String SOLO_VERIFACTU =
             "S";

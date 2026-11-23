@@ -8,7 +8,7 @@ $backend =
 Set-Location $backend
 
 $version =
-    "1.0.2.0"
+    "1.0.3.0"
 
 $wixDir =
     "C:\Tools\WiX-3.14.1"
@@ -52,7 +52,7 @@ $tempLocal =
         "temp"
 
 $nombreFinal =
-    "Gombeth-Factura-1.0.2.0-AEAT-PROD-VALIDACION-Setup.exe"
+    "Gombeth-Factura-1.0.3.0-AEAT-PROD-VALIDACION-Setup.exe"
 
 Write-Host "============================================================"
 Write-Host " BUILD EXE AEAT PROD VALIDACION"

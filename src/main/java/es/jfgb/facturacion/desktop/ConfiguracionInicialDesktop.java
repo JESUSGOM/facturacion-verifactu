@@ -1026,7 +1026,7 @@ Properties propiedades =
         String version =
                 System.getProperty(
                         "jpackage.app-version",
-                        "1.0.2.0"
+                        "1.0.3.0"
                 );
 
         String bloqueError =
@@ -1163,7 +1163,7 @@ Properties propiedades =
                             NIF: 42086955Z<br>
                             Producto: Gombeth Factura<br>
                             Identificador SIF: GF<br>
-                            Versión: 1.0.2.0
+                            Versión: 1.0.3.0
                         </div>
                         <h2>Certificado para comunicaciones con AEAT</h2>
 
