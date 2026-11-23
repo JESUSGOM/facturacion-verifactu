@@ -102,6 +102,36 @@ Write-Host ""
 # 2. RECONSTRUIR JAR DESDE EL CODIGO ACTUAL
 # ============================================================
 
+# ============================================================
+# LIMPIAR RECURSOS ANGULAR ANTERIORES
+#
+# El nombre de los bundles Angular contiene hash.
+# maven-resources-plugin copia los recursos nuevos pero no
+# elimina bundles antiguos de target/classes/static.
+#
+# No se usa "mvn clean" porque target/mysql-local contiene
+# el payload offline necesario para construir el instalador.
+# ============================================================
+
+$staticAnterior =
+    Join-Path `
+        $backend `
+        "target\classes\static"
+
+if (Test-Path -LiteralPath $staticAnterior) {
+
+    Remove-Item `
+        -LiteralPath $staticAnterior `
+        -Recurse `
+        -Force
+
+    Write-Host "Static Angular anterior: ELIMINADO"
+}
+else {
+
+    Write-Host "Static Angular anterior: NO EXISTIA"
+}
+
 Write-Host "Generando JAR actual..."
 
 if (Test-Path ".\mvnw.cmd") {
