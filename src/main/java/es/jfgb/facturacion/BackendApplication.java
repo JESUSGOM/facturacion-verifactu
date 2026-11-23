@@ -3,6 +3,7 @@ package es.jfgb.facturacion;
 import es.jfgb.aprovisionamiento.AprovisionamientoInstalacionCli;
 import es.jfgb.facturacion.agent.MultitenantAgentApplication;
 import es.jfgb.facturacion.desktop.AprovisionarMysqlLocalCli;
+import es.jfgb.facturacion.desktop.BackupMysqlLocalCli;
 import es.jfgb.facturacion.desktop.BootstrapMysqlLocalDesktop;
 import es.jfgb.facturacion.desktop.ConfiguracionInicialDesktop;
 import es.jfgb.facturacion.desktop.InstanciaUnicaDesktop;
@@ -21,6 +22,21 @@ public class BackendApplication {
 
     public static void main(String[] args)
             throws Exception {
+
+        if (
+                BackupMysqlLocalCli
+                        .solicitado(
+                                args
+                        )
+        ) {
+
+            BackupMysqlLocalCli
+                    .ejecutar(
+                            args
+                    );
+
+            return;
+        }
 
         if (
                 AprovisionarMysqlLocalCli
