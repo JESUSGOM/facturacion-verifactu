@@ -181,7 +181,85 @@ public class BackendApplication {
                 PerfilMultitenantCentral
                         .activo(
                                 args
-                        );
+                        )
+                && !
+                perfilAeatPreActivo(
+                        args
+                );
+    }
+
+    static boolean perfilAeatPreActivo(
+            String[] args) {
+
+        if (
+                contienePerfilAeatPre(
+                        System.getProperty(
+                                "spring.profiles.active"
+                        )
+                )
+        ) {
+            return true;
+        }
+
+        if (
+                contienePerfilAeatPre(
+                        System.getenv(
+                                "SPRING_PROFILES_ACTIVE"
+                        )
+                )
+        ) {
+            return true;
+        }
+
+        if (args != null) {
+
+            for (String argumento : args) {
+
+                if (
+                        argumento != null
+                                && argumento.startsWith(
+                                        "--spring.profiles.active="
+                                )
+                                && contienePerfilAeatPre(
+                                        argumento.substring(
+                                                "--spring.profiles.active="
+                                                        .length()
+                                        )
+                                )
+                ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean contienePerfilAeatPre(
+            String perfiles) {
+
+        if (
+                perfiles == null
+                        || perfiles.isBlank()
+        ) {
+            return false;
+        }
+
+        for (
+                String perfil :
+                perfiles.split(",")
+        ) {
+
+            if (
+                    "aeat-pre".equalsIgnoreCase(
+                            perfil.trim()
+                    )
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     static Class<?> fuenteSpring(
