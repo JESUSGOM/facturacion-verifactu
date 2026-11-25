@@ -9,6 +9,23 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+/**
+ * Reintenta automaticamente registros pendientes de remision.
+ *
+ * PENDIENTE:
+ * - es un registro generado pero todavia no remitido;
+ * - su primer intento se realiza como envio normal;
+ * - NO se marca Incidencia=S.
+ *
+ * ERROR:
+ * - ya existio un intento tecnico fallido;
+ * - el nuevo intento se remite como incidencia.
+ *
+ * RECHAZADO e INCIERTO nunca se reenvian automaticamente.
+ *
+ * Los candidatos se procesan en orden cronologico.
+ * Si uno falla se detiene el lote para preservar el orden.
+ */
 @Service
 public class ReintentoEnviosVerifactuService {
 
@@ -17,11 +34,16 @@ public class ReintentoEnviosVerifactuService {
                     ReintentoEnviosVerifactuService.class
             );
 
-    private final RegistroFacturacionRepository registroRepository;
-    private final ServicioEnvioVerifactu servicioEnvio;
+    private final RegistroFacturacionRepository
+            registroRepository;
+
+    private final ServicioEnvioVerifactu
+            servicioEnvio;
 
     private final boolean envioHabilitado;
+
     private final long minutosEntreReintentos;
+
     private final long segundosGraciaPendiente;
 
     public ReintentoEnviosVerifactuService(
@@ -34,6 +56,18 @@ public class ReintentoEnviosVerifactuService {
             @Value("${verifactu.envios.pendiente-gracia-segundos:60}")
             long segundosGraciaPendiente) {
 
+        if (registroRepository == null) {
+            throw new IllegalArgumentException(
+                    "El repositorio VERI*FACTU no puede ser nulo"
+            );
+        }
+
+        if (servicioEnvio == null) {
+            throw new IllegalArgumentException(
+                    "El servicio de envio VERI*FACTU no puede ser nulo"
+            );
+        }
+
         if (minutosEntreReintentos <= 0) {
             throw new IllegalArgumentException(
                     "El intervalo de reintento debe ser positivo"
@@ -42,7 +76,8 @@ public class ReintentoEnviosVerifactuService {
 
         if (segundosGraciaPendiente < 0) {
             throw new IllegalArgumentException(
-                    "La gracia de pendientes no puede ser negativa"
+                    "La gracia de registros pendientes "
+                            + "no puede ser negativa"
             );
         }
 
@@ -83,7 +118,8 @@ public class ReintentoEnviosVerifactuService {
                         ChronoUnit.MINUTES
                 );
 
-        List<CandidatoReintentoVerifactu> candidatos =
+        List<CandidatoReintentoVerifactu>
+                candidatos =
                 registroRepository
                         .findCandidatosReintento(
                                 EstadoEnvioRegistro.PENDIENTE,
@@ -115,29 +151,30 @@ public class ReintentoEnviosVerifactuService {
                 break;
             }
 
+            boolean esError =
+                    registroRepository
+                            .existsByIdAndEmpresa_IdAndEstadoEnvio(
+                                    candidato.registroId(),
+                                    candidato.empresaId(),
+                                    EstadoEnvioRegistro.ERROR
+                            );
+
             intentados++;
 
             try {
 
-                switch (candidato.tipoRegistro()) {
-
-                    case ALTA ->
-                            servicioEnvio
-                                    .reenviarAltaIncidencia(
-                                            candidato.empresaId(),
-                                            candidato.registroId()
-                                    );
-
-                    case ANULACION ->
-                            servicioEnvio
-                                    .reenviarAnulacionIncidencia(
-                                            candidato.empresaId(),
-                                            candidato.registroId()
-                                    );
-                }
+                enviarCandidato(
+                        candidato,
+                        esError
+                );
 
             } catch (Exception e) {
 
+                /*
+                 * No se procesa ningun registro posterior.
+                 * El siguiente ciclo volvera a comenzar por
+                 * el registro mas antiguo aun pendiente.
+                 */
                 log.warn(
                         "Se detiene el lote VERI*FACTU "
                                 + "tras fallar registro {}",
@@ -150,5 +187,53 @@ public class ReintentoEnviosVerifactuService {
         }
 
         return intentados;
+    }
+
+    private void enviarCandidato(
+            CandidatoReintentoVerifactu candidato,
+            boolean incidencia) {
+
+        switch (candidato.tipoRegistro()) {
+
+            case ALTA -> {
+
+                if (incidencia) {
+
+                    servicioEnvio
+                            .reenviarAltaIncidencia(
+                                    candidato.empresaId(),
+                                    candidato.registroId()
+                            );
+
+                } else {
+
+                    servicioEnvio
+                            .enviarAlta(
+                                    candidato.empresaId(),
+                                    candidato.registroId()
+                            );
+                }
+            }
+
+            case ANULACION -> {
+
+                if (incidencia) {
+
+                    servicioEnvio
+                            .reenviarAnulacionIncidencia(
+                                    candidato.empresaId(),
+                                    candidato.registroId()
+                            );
+
+                } else {
+
+                    servicioEnvio
+                            .enviarAnulacion(
+                                    candidato.empresaId(),
+                                    candidato.registroId()
+                            );
+                }
+            }
+        }
     }
 }

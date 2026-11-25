@@ -131,4 +131,9 @@ public interface RegistroFacturacionRepository
             @Param("limiteError")
             Instant limiteError
     );
-}
+
+    boolean existsByIdAndEmpresa_IdAndEstadoEnvio(
+            Long id,
+            Long empresaId,
+            EstadoEnvioRegistro estadoEnvio
+    );}
