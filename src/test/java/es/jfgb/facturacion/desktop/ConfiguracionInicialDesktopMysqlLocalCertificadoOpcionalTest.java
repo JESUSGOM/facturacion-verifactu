@@ -295,4 +295,44 @@ class ConfiguracionInicialDesktopMysqlLocalCertificadoOpcionalTest {
                 )
         );
     }
+    @Test
+    void mysqlLocalAeatExigeCertificado() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        ConfiguracionInicialDesktop
+                                .crearPropiedades(
+                                        Map.of(),
+                                        true,
+                                        true
+                                )
+        );
+    }
+
+    @Test
+    void mysqlLocalAeatAceptaCertificado() {
+
+        String huella =
+                "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+                        + "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
+
+        Properties propiedades =
+                ConfiguracionInicialDesktop
+                        .crearPropiedades(
+                                Map.of(
+                                        "certificadoSha256",
+                                        huella
+                                ),
+                                true,
+                                true
+                        );
+
+        assertEquals(
+                huella,
+                propiedades.getProperty(
+                        "verifactu.aeat.certificado.sha256"
+                )
+        );
+    }
 }

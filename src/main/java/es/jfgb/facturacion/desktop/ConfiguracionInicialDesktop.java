@@ -340,6 +340,10 @@ public final class ConfiguracionInicialDesktop {
                     PerfilMysqlLocalDesktop.activo(
                             null
                     );
+            boolean certificadoObligatorio =
+                    PerfilAeatDesktop.activo(
+                            null
+                    );
 
             String certificadoSolicitado =
                     datos.get(
@@ -347,7 +351,8 @@ public final class ConfiguracionInicialDesktop {
                     );
 
             if (
-                    !mysqlLocal
+                    certificadoObligatorio
+                            || !mysqlLocal
                             || (
                                 certificadoSolicitado != null
                                         && !certificadoSolicitado.isBlank()
@@ -365,7 +370,8 @@ public final class ConfiguracionInicialDesktop {
 Properties propiedades =
                     crearPropiedades(
                             datos,
-                            mysqlLocal
+                            mysqlLocal,
+                            certificadoObligatorio
                     );
 
             guardarConfiguracion(
@@ -410,6 +416,18 @@ Properties propiedades =
             Map<String, String> datos,
             boolean mysqlLocal) {
 
+        return crearPropiedades(
+                datos,
+                mysqlLocal,
+                false
+        );
+    }
+
+    static Properties crearPropiedades(
+            Map<String, String> datos,
+            boolean mysqlLocal,
+            boolean certificadoObligatorio) {
+
         if (!mysqlLocal) {
 
             return crearPropiedadesRemoto(
@@ -444,7 +462,7 @@ Properties propiedades =
         Properties propiedades =
                 crearPropiedadesRemoto(
                         datosLocal,
-                        false
+                        certificadoObligatorio
                 );
 
         propiedades.setProperty(

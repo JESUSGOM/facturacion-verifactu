@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BackendApplicationAeatPreTest {
 
     @Test
-    void aeatPreNoEjecutaPreparacionDesktop() {
+    void aeatPreSinDesktopNoEjecutaPreparacionDesktop() {
 
         assertFalse(
                 BackendApplication
@@ -21,39 +21,41 @@ class BackendApplicationAeatPreTest {
     }
 
     @Test
-    void aeatPreCombinadoNoEjecutaPreparacionDesktop() {
+    void aeatPreDesktopMysqlLocalEjecutaPreparacionDesktop() {
+
+        assertTrue(
+                BackendApplication
+                        .requierePreparacionDesktop(
+                                new String[]{
+                                        "--spring.profiles.active="
+                                                + "prod,desktop,mysql-local,aeat-pre"
+                                }
+                        )
+        );
+    }
+
+    @Test
+    void aeatProdDesktopMysqlLocalEjecutaPreparacionDesktop() {
+
+        assertTrue(
+                BackendApplication
+                        .requierePreparacionDesktop(
+                                new String[]{
+                                        "--spring.profiles.active="
+                                                + "prod,desktop,mysql-local,aeat-prod"
+                                }
+                        )
+        );
+    }
+
+    @Test
+    void perfilSinDesktopNoEjecutaPreparacionDesktop() {
 
         assertFalse(
                 BackendApplication
                         .requierePreparacionDesktop(
                                 new String[]{
-                                        "--spring.profiles.active=prod,desktop,aeat-pre"
-                                }
-                        )
-        );
-    }
-
-    @Test
-    void detectaPerfilAeatPreEntreVariosPerfiles() {
-
-        assertTrue(
-                BackendApplication
-                        .perfilAeatPreActivo(
-                                new String[]{
-                                        "--spring.profiles.active=prod,aeat-pre"
-                                }
-                        )
-        );
-    }
-
-    @Test
-    void perfilDesktopNormalNoSeConfundeConAeatPre() {
-
-        assertFalse(
-                BackendApplication
-                        .perfilAeatPreActivo(
-                                new String[]{
-                                        "--spring.profiles.active=prod,desktop"
+                                        "--spring.profiles.active=prod"
                                 }
                         )
         );

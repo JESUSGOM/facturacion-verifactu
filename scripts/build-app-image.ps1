@@ -132,6 +132,8 @@ $perfilesPermitidos =
     @(
         "prod,desktop",
         "prod,desktop,mysql-local",
+        "prod,desktop,mysql-local,aeat-pre",
+        "prod,desktop,mysql-local,aeat-prod",
         "prod,desktop,aeat-prod",
         "prod,desktop,multitenant-agent"
     )
@@ -141,6 +143,72 @@ if ($springProfiles -notin $perfilesPermitidos) {
     throw (
         "Perfiles Spring no autorizados para app-image: " +
         $springProfiles
+    )
+}
+
+$modoAeat =
+    "BLOQUEADO"
+
+if (
+    -not [string]::IsNullOrWhiteSpace(
+        $env:GOMBETH_AEAT_MODO
+    )
+) {
+
+    $modoAeat =
+        $env:GOMBETH_AEAT_MODO.Trim().ToUpperInvariant()
+}
+
+$envioAeat =
+    "false"
+
+$consultaAeat =
+    "false"
+
+$qrEntorno =
+    "PRUEBAS"
+
+if ($modoAeat -eq "PRE") {
+
+    if (
+        $springProfiles -ne
+        "prod,desktop,mysql-local,aeat-pre"
+    ) {
+        throw "Modo PRE requiere perfil aeat-pre + mysql-local."
+    }
+
+    $envioAeat =
+        "true"
+
+    $consultaAeat =
+        "true"
+
+    $qrEntorno =
+        "PRUEBAS"
+}
+elseif ($modoAeat -eq "PRODUCCION") {
+
+    if (
+        $springProfiles -ne
+        "prod,desktop,mysql-local,aeat-prod"
+    ) {
+        throw "Modo PRODUCCION requiere perfil aeat-prod + mysql-local."
+    }
+
+    $envioAeat =
+        "true"
+
+    $consultaAeat =
+        "true"
+
+    $qrEntorno =
+        "PRODUCCION"
+}
+elseif ($modoAeat -ne "BLOQUEADO") {
+
+    throw (
+        "GOMBETH_AEAT_MODO no reconocido: " +
+        $modoAeat
     )
 }
 
@@ -203,13 +271,13 @@ $jpackageArgs =
         "-Dspring.flyway.clean-disabled=true",
 
         "--java-options",
-        "-Dverifactu.envio-habilitado=false",
+        "-Dverifactu.envio-habilitado=$envioAeat",
 
         "--java-options",
-        "-Dverifactu.consulta-habilitada=false",
+        "-Dverifactu.consulta-habilitada=$consultaAeat",
 
         "--java-options",
-        "-Dverifactu.qr.entorno=PRUEBAS"
+        "-Dverifactu.qr.entorno=$qrEntorno"
     )
 
 
@@ -265,8 +333,16 @@ foreach ($archivo in @(
     }
 }
 
+$perfilesPartes =
+    @(
+        $springProfiles.Split(",") |
+        ForEach-Object {
+            $_.Trim()
+        }
+    )
+
 $requierePayloadMysql =
-    $springProfiles -eq "prod,desktop,mysql-local"
+    $perfilesPartes -contains "mysql-local"
 
 if ($requierePayloadMysql) {
 

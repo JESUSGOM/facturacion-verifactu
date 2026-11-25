@@ -172,7 +172,10 @@ public class BackendApplication {
     static boolean requierePreparacionDesktop(
             String[] args) {
 
-        return !
+        return perfilDesktopActivo(
+                args
+        )
+                && !
                 PerfilMultitenantAgent
                         .activo(
                                 args
@@ -181,18 +184,14 @@ public class BackendApplication {
                 PerfilMultitenantCentral
                         .activo(
                                 args
-                        )
-                && !
-                perfilAeatPreActivo(
-                        args
-                );
+                        );
     }
 
-    static boolean perfilAeatPreActivo(
+    static boolean perfilDesktopActivo(
             String[] args) {
 
         if (
-                contienePerfilAeatPre(
+                contienePerfilDesktop(
                         System.getProperty(
                                 "spring.profiles.active"
                         )
@@ -202,7 +201,7 @@ public class BackendApplication {
         }
 
         if (
-                contienePerfilAeatPre(
+                contienePerfilDesktop(
                         System.getenv(
                                 "SPRING_PROFILES_ACTIVE"
                         )
@@ -220,7 +219,7 @@ public class BackendApplication {
                                 && argumento.startsWith(
                                         "--spring.profiles.active="
                                 )
-                                && contienePerfilAeatPre(
+                                && contienePerfilDesktop(
                                         argumento.substring(
                                                 "--spring.profiles.active="
                                                         .length()
@@ -235,7 +234,7 @@ public class BackendApplication {
         return false;
     }
 
-    private static boolean contienePerfilAeatPre(
+    private static boolean contienePerfilDesktop(
             String perfiles) {
 
         if (
@@ -251,7 +250,7 @@ public class BackendApplication {
         ) {
 
             if (
-                    "aeat-pre".equalsIgnoreCase(
+                    "desktop".equalsIgnoreCase(
                             perfil.trim()
                     )
             ) {
@@ -261,7 +260,6 @@ public class BackendApplication {
 
         return false;
     }
-
     static Class<?> fuenteSpring(
             String[] args) {
 
