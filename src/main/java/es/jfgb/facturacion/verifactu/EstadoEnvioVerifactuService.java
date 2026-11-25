@@ -469,6 +469,105 @@ public class EstadoEnvioVerifactuService {
         );
     }
 
+    /**
+     * AEAT ha contestado expresamente rechazando el registro.
+     *
+     * No es un fallo técnico y por tanto no debe formar parte
+     * del circuito de reintentos automáticos.
+     */
+    @Transactional
+    public void registrarRechazo(
+            Long empresaId,
+            Long registroId,
+            String proveedor,
+            Exception exception) {
+
+        RegistroFacturacion registro =
+                registroRepository
+                        .findConBloqueo(
+                                empresaId,
+                                registroId
+                        )
+                        .orElseThrow(() ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND,
+                                        "Registro de facturacion no encontrado"
+                                ));
+
+        Integer numeroIntento =
+                obtenerNumeroIntentoActual(
+                        registro
+                );
+
+        RegistroFacturacionIntento intento =
+                intentoRepository
+                        .findByRegistroFacturacion_IdAndNumeroIntento(
+                                registroId,
+                                numeroIntento
+                        )
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "No se encontro el intento "
+                                                + numeroIntento
+                                                + " del registro "
+                                                + registroId
+                                ));
+
+        String mensaje =
+                exception.getMessage() == null
+                        ? exception
+                                .getClass()
+                                .getSimpleName()
+                        : exception
+                                .getClass()
+                                .getSimpleName()
+                                + ": "
+                                + exception.getMessage();
+
+        Instant ahora =
+                Instant.now();
+
+        registro.setProveedor(
+                proveedor
+        );
+
+        registro.setRespuesta(
+                mensaje
+        );
+
+        registro.setFechaEnvio(
+                ahora
+        );
+
+        registro.setEstadoEnvio(
+                EstadoEnvioRegistro.RECHAZADO
+        );
+
+        intento.setEstado(
+                EstadoEnvioRegistro.RECHAZADO
+        );
+
+        intento.setProveedor(
+                proveedor
+        );
+
+        intento.setError(
+                mensaje
+        );
+
+        intento.setFechaFin(
+                ahora
+        );
+
+        intentoRepository.saveAndFlush(
+                intento
+        );
+
+        registroRepository.saveAndFlush(
+                registro
+        );
+    }
+
     @Transactional
     public void registrarIncierto(
             Long empresaId,

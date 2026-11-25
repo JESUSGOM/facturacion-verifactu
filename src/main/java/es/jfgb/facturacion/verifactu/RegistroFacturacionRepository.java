@@ -90,4 +90,45 @@ public interface RegistroFacturacionRepository
             @Param("empresaId") Long empresaId,
             @Param("tipoRegistro") TipoRegistroFacturacion tipoRegistro
     );
+
+    /**
+     * Registros cuyo envío debe intentarse automáticamente.
+     *
+     * PENDIENTE:
+     * registro que quedó sin iniciar envío.
+     *
+     * ERROR:
+     * fallo técnico de un intento anterior.
+     *
+     * RECHAZADO e INCIERTO quedan deliberadamente fuera.
+     */
+    @Query("""
+        SELECT new es.jfgb.facturacion.verifactu.CandidatoReintentoVerifactu(
+            r.id,
+            r.empresa.id,
+            r.tipoRegistro
+        )
+        FROM RegistroFacturacion r
+        WHERE (
+                r.estadoEnvio = :estadoPendiente
+                AND r.fechaCreacion IS NOT NULL
+                AND r.fechaCreacion <= :limitePendiente
+              )
+           OR (
+                r.estadoEnvio = :estadoError
+                AND r.fechaUltimoIntento IS NOT NULL
+                AND r.fechaUltimoIntento <= :limiteError
+              )
+        ORDER BY r.fechaCreacion ASC, r.id ASC
+        """)
+    List<CandidatoReintentoVerifactu> findCandidatosReintento(
+            @Param("estadoPendiente")
+            EstadoEnvioRegistro estadoPendiente,
+            @Param("estadoError")
+            EstadoEnvioRegistro estadoError,
+            @Param("limitePendiente")
+            Instant limitePendiente,
+            @Param("limiteError")
+            Instant limiteError
+    );
 }

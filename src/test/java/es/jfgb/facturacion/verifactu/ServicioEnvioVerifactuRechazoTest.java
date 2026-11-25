@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 class ServicioEnvioVerifactuRechazoTest {
 
     @Test
-    void rechazoExplicitoSeGuardaComoErrorNoComoIncierto() {
+    void rechazoExplicitoSeGuardaComoRechazadoNoComoIncierto() {
 
         EstadoEnvioVerifactuService estadoService =
                 mock(
@@ -93,7 +93,7 @@ class ServicioEnvioVerifactuRechazoTest {
 
         verify(
                 estadoService
-        ).registrarError(
+        ).registrarRechazo(
                 eq(1L),
                 eq(10L),
                 eq("AEAT-VERIFACTU-PRUEBAS"),

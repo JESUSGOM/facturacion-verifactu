@@ -166,9 +166,10 @@ public class ServicioEnvioVerifactu {
 
             /*
              * AEAT ha contestado expresamente.
-             * No existe incertidumbre sobre el resultado.
+             * No existe incertidumbre sobre el resultado
+             * y tampoco procede reintento automático.
              */
-            estadoEnvioService.registrarError(
+            estadoEnvioService.registrarRechazo(
                     empresaId,
                     registroId,
                     nombreProveedor,
