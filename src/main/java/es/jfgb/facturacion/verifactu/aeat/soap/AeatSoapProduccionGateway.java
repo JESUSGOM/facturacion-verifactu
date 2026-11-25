@@ -15,6 +15,7 @@ public class AeatSoapProduccionGateway
 
     private final SfPortTypeVerifactu port;
     private final Runnable validadorDestino;
+    private final AeatControlFlujoEnvios controlFlujo;
 
     public AeatSoapProduccionGateway(
             SfPortTypeVerifactu port) {
@@ -36,6 +37,18 @@ public class AeatSoapProduccionGateway
             SfPortTypeVerifactu port,
             Runnable validadorDestino) {
 
+        this(
+                port,
+                validadorDestino,
+                new AeatControlFlujoEnvios()
+        );
+    }
+
+    AeatSoapProduccionGateway(
+            SfPortTypeVerifactu port,
+            Runnable validadorDestino,
+            AeatControlFlujoEnvios controlFlujo) {
+
         if (port == null) {
             throw new IllegalArgumentException(
                     "El puerto SOAP de AEAT no puede ser nulo"
@@ -48,8 +61,15 @@ public class AeatSoapProduccionGateway
             );
         }
 
+        if (controlFlujo == null) {
+            throw new IllegalArgumentException(
+                    "El control de flujo AEAT no puede ser nulo"
+            );
+        }
+
         this.port = port;
         this.validadorDestino = validadorDestino;
+        this.controlFlujo = controlFlujo;
 
         validarDestino();
     }
@@ -125,23 +145,46 @@ public class AeatSoapProduccionGateway
          */
         validarDestino();
 
-        RespuestaRegFactuSistemaFacturacionType respuesta =
-                port.regFactuSistemaFacturacion(
-                        peticion
-                );
+        controlFlujo.antesDeEnviar();
 
-        if (respuesta == null) {
-            return null;
+        boolean flujoFinalizado =
+                false;
+
+        try {
+
+            RespuestaRegFactuSistemaFacturacionType respuesta =
+                    port.regFactuSistemaFacturacion(
+                            peticion
+                    );
+
+            if (respuesta == null) {
+                return null;
+            }
+
+            controlFlujo.finalizarConRespuesta(
+                    respuesta.getTiempoEsperaEnvio()
+            );
+
+            flujoFinalizado =
+                    true;
+
+            return new AeatSoapResultadoAlta(
+                    respuesta.getCSV(),
+                    respuesta.getDatosPresentacion(),
+                    respuesta.getCabecera(),
+                    respuesta.getTiempoEsperaEnvio(),
+                    respuesta.getEstadoEnvio(),
+                    respuesta.getRespuestaLinea()
+            );
+
+        } finally {
+
+            if (!flujoFinalizado) {
+
+                controlFlujo
+                        .finalizarSinRespuesta();
+            }
         }
-
-        return new AeatSoapResultadoAlta(
-                respuesta.getCSV(),
-                respuesta.getDatosPresentacion(),
-                respuesta.getCabecera(),
-                respuesta.getTiempoEsperaEnvio(),
-                respuesta.getEstadoEnvio(),
-                respuesta.getRespuestaLinea()
-        );
     }
 
     @Override

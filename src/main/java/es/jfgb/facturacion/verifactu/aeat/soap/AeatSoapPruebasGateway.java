@@ -16,6 +16,7 @@ public class AeatSoapPruebasGateway
 
     private final SfPortTypeVerifactu port;
     private final Runnable validadorDestino;
+    private final AeatControlFlujoEnvios controlFlujo;
 
     public AeatSoapPruebasGateway(
             SfPortTypeVerifactu port) {
@@ -39,6 +40,18 @@ public class AeatSoapPruebasGateway
             SfPortTypeVerifactu port,
             Runnable validadorDestino) {
 
+        this(
+                port,
+                validadorDestino,
+                new AeatControlFlujoEnvios()
+        );
+    }
+
+    AeatSoapPruebasGateway(
+            SfPortTypeVerifactu port,
+            Runnable validadorDestino,
+            AeatControlFlujoEnvios controlFlujo) {
+
         if (port == null) {
             throw new IllegalArgumentException(
                     "El puerto SOAP de AEAT no puede ser nulo"
@@ -51,8 +64,15 @@ public class AeatSoapPruebasGateway
             );
         }
 
+        if (controlFlujo == null) {
+            throw new IllegalArgumentException(
+                    "El control de flujo AEAT no puede ser nulo"
+            );
+        }
+
         this.port = port;
         this.validadorDestino = validadorDestino;
+        this.controlFlujo = controlFlujo;
 
         validarDestino();
     }
@@ -136,28 +156,51 @@ public class AeatSoapPruebasGateway
 
         validarDestino();
 
-        RespuestaRegFactuSistemaFacturacionType respuesta =
-                port.regFactuSistemaFacturacion(
-                        peticion
-                );
+        controlFlujo.antesDeEnviar();
 
-        /*
-         * Si el runtime devuelve null,
-         * AeatVerifactuProvider lo tratara
-         * como un resultado incierto.
-         */
-        if (respuesta == null) {
-            return null;
+        boolean flujoFinalizado =
+                false;
+
+        try {
+
+            RespuestaRegFactuSistemaFacturacionType respuesta =
+                    port.regFactuSistemaFacturacion(
+                            peticion
+                    );
+
+            /*
+             * Si el runtime devuelve null,
+             * AeatVerifactuProvider lo tratara
+             * como un resultado incierto.
+             */
+            if (respuesta == null) {
+                return null;
+            }
+
+            controlFlujo.finalizarConRespuesta(
+                    respuesta.getTiempoEsperaEnvio()
+            );
+
+            flujoFinalizado =
+                    true;
+
+            return new AeatSoapResultadoAlta(
+                    respuesta.getCSV(),
+                    respuesta.getDatosPresentacion(),
+                    respuesta.getCabecera(),
+                    respuesta.getTiempoEsperaEnvio(),
+                    respuesta.getEstadoEnvio(),
+                    respuesta.getRespuestaLinea()
+            );
+
+        } finally {
+
+            if (!flujoFinalizado) {
+
+                controlFlujo
+                        .finalizarSinRespuesta();
+            }
         }
-
-        return new AeatSoapResultadoAlta(
-                respuesta.getCSV(),
-                respuesta.getDatosPresentacion(),
-                respuesta.getCabecera(),
-                respuesta.getTiempoEsperaEnvio(),
-                respuesta.getEstadoEnvio(),
-                respuesta.getRespuestaLinea()
-        );
     }
 
     @Override
