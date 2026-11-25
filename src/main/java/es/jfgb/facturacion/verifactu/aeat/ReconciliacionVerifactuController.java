@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  * salvo habilitacion expresa.
  */
 @RestController
-@Profile("aeat-pre & !dev")
+@Profile({"aeat-pre & !dev", "aeat-prod & !dev"})
 @RequestMapping(
         "/api/empresas/{empresaId}/registros-facturacion"
 )

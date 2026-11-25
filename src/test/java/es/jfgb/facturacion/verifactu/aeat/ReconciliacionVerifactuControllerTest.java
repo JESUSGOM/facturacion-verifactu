@@ -67,23 +67,43 @@ class ReconciliacionVerifactuControllerTest {
 
 
     @Test
-    void soloExisteEnPerfilAeatPreSinDev() {
+    void existeEnPerfilesAeatPreYAeatProdSinDev() {
 
-        Profile profile =
+        Profile profileController =
                 ReconciliacionVerifactuController.class
                         .getAnnotation(
                                 Profile.class
                         );
 
         assertNotNull(
-                profile
+                profileController
         );
 
         assertArrayEquals(
                 new String[]{
-                        "aeat-pre & !dev"
+                        "aeat-pre & !dev",
+                        "aeat-prod & !dev"
                 },
-                profile.value()
+                profileController.value()
+        );
+
+
+        Profile profileServicio =
+                ServicioReconciliacionVerifactu.class
+                        .getAnnotation(
+                                Profile.class
+                        );
+
+        assertNotNull(
+                profileServicio
+        );
+
+        assertArrayEquals(
+                new String[]{
+                        "aeat-pre & !dev",
+                        "aeat-prod & !dev"
+                },
+                profileServicio.value()
         );
     }
 

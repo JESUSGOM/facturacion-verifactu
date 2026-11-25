@@ -20,14 +20,14 @@ import java.util.Locale;
  *
  * No abre ninguna transaccion alrededor de la llamada SOAP.
  *
- * Solo se registra cuando esta activo exclusivamente
- * el perfil real de preproduccion AEAT.
+ * Solo se registra cuando esta activo un perfil
+ * real AEAT: preproduccion o produccion.
  *
  * Ademas, toda consulta externa permanece bloqueada
  * por configuracion salvo habilitacion expresa.
  */
 @Service
-@Profile("aeat-pre & !dev")
+@Profile({"aeat-pre & !dev", "aeat-prod & !dev"})
 public class ServicioReconciliacionVerifactu {
 
     private static final DateTimeFormatter
