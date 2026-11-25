@@ -46,6 +46,26 @@ public class RegistroFacturacion {
     )
     private TipoRegistroFacturacion tipoRegistro;
 
+    /*
+     * Indicadores AEAT de subsanacion.
+     *
+     * Para los registros ordinarios permanecen null
+     * y, por tanto, no se incorporan al XML.
+     */
+    @Column(
+            name = "subsanacion",
+            length = 1,
+            updatable = false
+    )
+    private String subsanacion;
+
+    @Column(
+            name = "rechazo_previo",
+            length = 1,
+            updatable = false
+    )
+    private String rechazoPrevio;
+
     @Column(
             name = "nif_emisor",
             nullable = false,
@@ -495,6 +515,28 @@ public class RegistroFacturacion {
     public void setTipoRegistro(
             TipoRegistroFacturacion tipoRegistro) {
         this.tipoRegistro = tipoRegistro;
+    }
+
+    public String getSubsanacion() {
+        return subsanacion;
+    }
+
+    public void setSubsanacion(
+            String subsanacion) {
+
+        this.subsanacion =
+                subsanacion;
+    }
+
+    public String getRechazoPrevio() {
+        return rechazoPrevio;
+    }
+
+    public void setRechazoPrevio(
+            String rechazoPrevio) {
+
+        this.rechazoPrevio =
+                rechazoPrevio;
     }
 
     public String getNifEmisor() {

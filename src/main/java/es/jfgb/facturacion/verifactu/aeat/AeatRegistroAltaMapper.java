@@ -15,6 +15,8 @@ import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicacion
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.PersonaFisicaJuridicaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.PrimerRegistroCadenaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.RegistroFacturacionAltaType;
+import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.RechazoPrevioType;
+import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.SubsanacionType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.SiNoType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.SistemaInformaticoType;
 import es.jfgb.facturacion.verifactu.RegistroFacturacion;
@@ -90,6 +92,24 @@ public class AeatRegistroAltaMapper {
                         "NombreRazonEmisor"
                 )
         );
+
+        if (registro.getSubsanacion() != null) {
+
+            alta.setSubsanacion(
+                    convertirSubsanacion(
+                            registro.getSubsanacion()
+                    )
+            );
+        }
+
+        if (registro.getRechazoPrevio() != null) {
+
+            alta.setRechazoPrevio(
+                    convertirRechazoPrevio(
+                            registro.getRechazoPrevio()
+                    )
+            );
+        }
 
         alta.setTipoFactura(
                 convertirTipoFactura(
@@ -983,6 +1003,58 @@ public class AeatRegistroAltaMapper {
         );
 
         return sistema;
+    }
+
+    private SubsanacionType convertirSubsanacion(
+            String valor) {
+
+        String texto =
+                obligatorio(
+                        valor,
+                        "Subsanacion"
+                ).toUpperCase();
+
+        try {
+
+            return SubsanacionType
+                    .fromValue(
+                            texto
+                    );
+
+        } catch (IllegalArgumentException e) {
+
+            throw new IllegalStateException(
+                    "Subsanacion AEAT no valida: "
+                            + texto,
+                    e
+            );
+        }
+    }
+
+    private RechazoPrevioType convertirRechazoPrevio(
+            String valor) {
+
+        String texto =
+                obligatorio(
+                        valor,
+                        "RechazoPrevio"
+                ).toUpperCase();
+
+        try {
+
+            return RechazoPrevioType
+                    .fromValue(
+                            texto
+                    );
+
+        } catch (IllegalArgumentException e) {
+
+            throw new IllegalStateException(
+                    "RechazoPrevio AEAT no valido: "
+                            + texto,
+                    e
+            );
+        }
     }
 
     private ClaveTipoFacturaType
