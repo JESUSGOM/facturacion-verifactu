@@ -34,7 +34,8 @@ public class ServicioEnvioVerifactu {
         enviar(
                 empresaId,
                 registroId,
-                TipoRegistroFacturacion.ALTA
+                TipoRegistroFacturacion.ALTA,
+                false
         );
     }
 
@@ -45,7 +46,32 @@ public class ServicioEnvioVerifactu {
         enviar(
                 empresaId,
                 registroId,
-                TipoRegistroFacturacion.ANULACION
+                TipoRegistroFacturacion.ANULACION,
+                false
+        );
+    }
+
+    public void reenviarAltaIncidencia(
+            Long empresaId,
+            Long registroId) {
+
+        enviar(
+                empresaId,
+                registroId,
+                TipoRegistroFacturacion.ALTA,
+                true
+        );
+    }
+
+    public void reenviarAnulacionIncidencia(
+            Long empresaId,
+            Long registroId) {
+
+        enviar(
+                empresaId,
+                registroId,
+                TipoRegistroFacturacion.ANULACION,
+                true
         );
     }
 
@@ -81,7 +107,8 @@ public class ServicioEnvioVerifactu {
     private void enviar(
             Long empresaId,
             Long registroId,
-            TipoRegistroFacturacion tipoRegistro) {
+            TipoRegistroFacturacion tipoRegistro,
+            boolean incidenciaRemision) {
 
         /*
          * PRIMER CERROJO:
@@ -140,6 +167,10 @@ public class ServicioEnvioVerifactu {
                                     tipoRegistro
                             );
         }
+
+        registro.setIncidenciaRemision(
+                incidenciaRemision
+        );
 
         String nombreProveedor =
                 provider.getNombre();

@@ -20,14 +20,10 @@ class ReintentoEnviosVerifactuServiceTest {
     void envioBloqueadoNoConsultaNiReintenta() {
 
         RegistroFacturacionRepository repository =
-                mock(
-                        RegistroFacturacionRepository.class
-                );
+                mock(RegistroFacturacionRepository.class);
 
         ServicioEnvioVerifactu envio =
-                mock(
-                        ServicioEnvioVerifactu.class
-                );
+                mock(ServicioEnvioVerifactu.class);
 
         ReintentoEnviosVerifactuService service =
                 new ReintentoEnviosVerifactuService(
@@ -55,17 +51,13 @@ class ReintentoEnviosVerifactuServiceTest {
     }
 
     @Test
-    void reintentaAltaYAnulacionEnOrden() {
+    void reintentaAltaYAnulacionComoIncidencia() {
 
         RegistroFacturacionRepository repository =
-                mock(
-                        RegistroFacturacionRepository.class
-                );
+                mock(RegistroFacturacionRepository.class);
 
         ServicioEnvioVerifactu envio =
-                mock(
-                        ServicioEnvioVerifactu.class
-                );
+                mock(ServicioEnvioVerifactu.class);
 
         when(
                 repository.findCandidatosReintento(
@@ -103,33 +95,27 @@ class ReintentoEnviosVerifactuServiceTest {
                 service.reintentarPendientes()
         );
 
-        verify(
-                envio
-        ).enviarAlta(
-                1L,
-                10L
-        );
+        verify(envio)
+                .reenviarAltaIncidencia(
+                        1L,
+                        10L
+                );
 
-        verify(
-                envio
-        ).enviarAnulacion(
-                1L,
-                11L
-        );
+        verify(envio)
+                .reenviarAnulacionIncidencia(
+                        1L,
+                        11L
+                );
     }
 
     @Test
-    void falloDeUnRegistroNoImpideProcesarElSiguiente() {
+    void falloDetieneLoteYConservaOrden() {
 
         RegistroFacturacionRepository repository =
-                mock(
-                        RegistroFacturacionRepository.class
-                );
+                mock(RegistroFacturacionRepository.class);
 
         ServicioEnvioVerifactu envio =
-                mock(
-                        ServicioEnvioVerifactu.class
-                );
+                mock(ServicioEnvioVerifactu.class);
 
         when(
                 repository.findCandidatosReintento(
@@ -157,12 +143,11 @@ class ReintentoEnviosVerifactuServiceTest {
                 new RuntimeException(
                         "fallo simulado"
                 )
-        ).when(
-                envio
-        ).enviarAlta(
-                2L,
-                20L
-        );
+        ).when(envio)
+                .reenviarAltaIncidencia(
+                        2L,
+                        20L
+                );
 
         ReintentoEnviosVerifactuService service =
                 new ReintentoEnviosVerifactuService(
@@ -174,20 +159,20 @@ class ReintentoEnviosVerifactuServiceTest {
                 );
 
         assertEquals(
-                2,
+                1,
                 service.reintentarPendientes()
         );
 
-        verify(
-                envio
-        ).enviarAlta(
-                2L,
-                20L
-        );
+        verify(envio)
+                .reenviarAltaIncidencia(
+                        2L,
+                        20L
+                );
 
         verify(
-                envio
-        ).enviarAlta(
+                envio,
+                never()
+        ).reenviarAltaIncidencia(
                 2L,
                 21L
         );

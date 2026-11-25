@@ -1,6 +1,7 @@
 package es.jfgb.facturacion.verifactu.aeat;
 
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.CabeceraType;
+import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.IncidenciaType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.PersonaFisicaJuridicaESType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministroinformacion.RegistroFacturacionAnulacionType;
 import es.gob.agenciatributaria.www2.static_files.common.internet.dep.aplicaciones.es.aeat.tike.cont.ws.suministrolr.RegFactuSistemaFacturacion;
@@ -64,6 +65,22 @@ public class AeatSolicitudAnulacionXmlBuilder {
         cabecera.setObligadoEmision(
                 obligado
         );
+
+        if (registro.isIncidenciaRemision()) {
+
+            CabeceraType.RemisionVoluntaria
+                    remisionVoluntaria =
+                    new CabeceraType
+                            .RemisionVoluntaria();
+
+            remisionVoluntaria.setIncidencia(
+                    IncidenciaType.S
+            );
+
+            cabecera.setRemisionVoluntaria(
+                    remisionVoluntaria
+            );
+        }
 
         RegistroFacturacionAnulacionType anulacion =
                 registroAnulacionMapper.convertir(

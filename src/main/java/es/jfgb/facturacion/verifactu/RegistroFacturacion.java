@@ -340,6 +340,13 @@ public class RegistroFacturacion {
     private EstadoEnvioRegistro estadoEnvio =
             EstadoEnvioRegistro.PENDIENTE;
 
+    /*
+     * Marca exclusivamente de ejecución.
+     * No se persiste ni modifica el snapshot fiscal.
+     */
+    @Transient
+    private boolean incidenciaRemision;
+
     @Column(
             name = "intentos_envio",
             nullable = false
@@ -797,6 +804,17 @@ public class RegistroFacturacion {
     public List<RegistroFacturacionSustituida> getFacturasSustituidas() {
         return facturasSustituidas;
     }
+    public boolean isIncidenciaRemision() {
+        return incidenciaRemision;
+    }
+
+    public void setIncidenciaRemision(
+            boolean incidenciaRemision) {
+
+        this.incidenciaRemision =
+                incidenciaRemision;
+    }
+
     public EstadoEnvioRegistro getEstadoEnvio() {
         return estadoEnvio;
     }

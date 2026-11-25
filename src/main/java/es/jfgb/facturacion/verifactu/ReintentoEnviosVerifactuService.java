@@ -9,12 +9,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-/**
- * Reintenta exclusivamente registros pendientes por
- * interrupción técnica.
- *
- * Nunca reenvía RECHAZADO ni INCIERTO.
- */
 @Service
 public class ReintentoEnviosVerifactuService {
 
@@ -48,7 +42,7 @@ public class ReintentoEnviosVerifactuService {
 
         if (segundosGraciaPendiente < 0) {
             throw new IllegalArgumentException(
-                    "La gracia de registros pendientes no puede ser negativa"
+                    "La gracia de pendientes no puede ser negativa"
             );
         }
 
@@ -70,10 +64,6 @@ public class ReintentoEnviosVerifactuService {
 
     public int reintentarPendientes() {
 
-        /*
-         * Los builds BLOQUEADOS nunca consultan candidatos
-         * ni intentan ninguna comunicación.
-         */
         if (!envioHabilitado) {
             return 0;
         }
@@ -118,11 +108,11 @@ public class ReintentoEnviosVerifactuService {
             ) {
 
                 log.error(
-                        "Candidato VERI*FACTU de reintento inválido: {}",
+                        "Candidato VERI*FACTU invalido: {}",
                         candidato
                 );
 
-                continue;
+                break;
             }
 
             intentados++;
@@ -132,32 +122,30 @@ public class ReintentoEnviosVerifactuService {
                 switch (candidato.tipoRegistro()) {
 
                     case ALTA ->
-                            servicioEnvio.enviarAlta(
-                                    candidato.empresaId(),
-                                    candidato.registroId()
-                            );
+                            servicioEnvio
+                                    .reenviarAltaIncidencia(
+                                            candidato.empresaId(),
+                                            candidato.registroId()
+                                    );
 
                     case ANULACION ->
-                            servicioEnvio.enviarAnulacion(
-                                    candidato.empresaId(),
-                                    candidato.registroId()
-                            );
+                            servicioEnvio
+                                    .reenviarAnulacionIncidencia(
+                                            candidato.empresaId(),
+                                            candidato.registroId()
+                                    );
                 }
 
             } catch (Exception e) {
 
-                /*
-                 * El error queda persistido por ServicioEnvioVerifactu.
-                 *
-                 * Un fallo de un registro no debe impedir que otros
-                 * candidatos puedan ser procesados.
-                 */
                 log.warn(
-                        "No se pudo completar el reintento VERI*FACTU "
-                                + "del registro {}",
+                        "Se detiene el lote VERI*FACTU "
+                                + "tras fallar registro {}",
                         candidato.registroId(),
                         e
                 );
+
+                break;
             }
         }
 
