@@ -66,6 +66,23 @@ public class RegistroFacturacion {
     )
     private String rechazoPrevio;
 
+    /*
+     * Registro RECHAZADO que origina esta subsanacion.
+     *
+     * No forma parte del encadenamiento VERI*FACTU.
+     * registroAnterior representa exclusivamente
+     * la cadena cronologica de registros fiscales.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "origen_subsanacion_id",
+            updatable = false,
+            foreignKey = @ForeignKey(
+                    name = "fk_reg_fact_origen_subsanacion"
+            )
+    )
+    private RegistroFacturacion origenSubsanacion;
+
     @Column(
             name = "nif_emisor",
             nullable = false,
@@ -538,6 +555,17 @@ public class RegistroFacturacion {
         this.rechazoPrevio =
                 rechazoPrevio;
     }
+    public RegistroFacturacion getOrigenSubsanacion() {
+        return origenSubsanacion;
+    }
+
+    public void setOrigenSubsanacion(
+            RegistroFacturacion origenSubsanacion) {
+
+        this.origenSubsanacion =
+                origenSubsanacion;
+    }
+
 
     public String getNifEmisor() {
         return nifEmisor;

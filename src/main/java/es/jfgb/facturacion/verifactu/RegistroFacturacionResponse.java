@@ -14,6 +14,10 @@ public record RegistroFacturacionResponse(
 
         TipoRegistroFacturacion tipoRegistro,
 
+        String subsanacion,
+        String rechazoPrevio,
+        Long origenSubsanacionId,
+
         String nifEmisor,
 
         String serie,

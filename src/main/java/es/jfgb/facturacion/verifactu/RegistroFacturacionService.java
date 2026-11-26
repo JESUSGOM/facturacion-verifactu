@@ -2022,6 +2022,11 @@ public class RegistroFacturacionService {
                 registro.getFactura().getId(),
 
                 registro.getTipoRegistro(),
+                registro.getSubsanacion(),
+                registro.getRechazoPrevio(),
+                registro.getOrigenSubsanacion() == null
+                        ? null
+                        : registro.getOrigenSubsanacion().getId(),
 
                 registro.getNifEmisor(),
 

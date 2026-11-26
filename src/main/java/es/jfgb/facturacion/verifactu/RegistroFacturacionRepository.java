@@ -136,4 +136,8 @@ public interface RegistroFacturacionRepository
             Long id,
             Long empresaId,
             EstadoEnvioRegistro estadoEnvio
-    );}
+    );
+    boolean existsByOrigenSubsanacion_Id(
+            Long origenSubsanacionId
+    );
+}
