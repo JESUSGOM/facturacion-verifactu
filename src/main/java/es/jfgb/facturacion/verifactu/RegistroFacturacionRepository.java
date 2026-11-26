@@ -36,7 +36,7 @@ public interface RegistroFacturacionRepository
     );
 
     Optional<RegistroFacturacion>
-    findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+    findTopByFactura_IdAndEmpresa_IdAndTipoRegistroOrderByIdDesc(
             Long facturaId,
             Long empresaId,
             TipoRegistroFacturacion tipoRegistro

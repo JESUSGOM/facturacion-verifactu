@@ -250,7 +250,7 @@ public class QrFacturaService {
             Long facturaId) {
 
         return registroRepository
-                .findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+                .findTopByFactura_IdAndEmpresa_IdAndTipoRegistroOrderByIdDesc(
                         facturaId,
                         empresaId,
                         TipoRegistroFacturacion.ALTA

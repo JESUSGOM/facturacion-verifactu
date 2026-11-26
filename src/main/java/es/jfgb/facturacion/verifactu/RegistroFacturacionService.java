@@ -792,7 +792,7 @@ public class RegistroFacturacionService {
          */
         RegistroFacturacion altaOriginal =
                 registroRepository
-                        .findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+                        .findTopByFactura_IdAndEmpresa_IdAndTipoRegistroOrderByIdDesc(
                                 factura.getId(),
                                 empresaId,
                                 TipoRegistroFacturacion.ALTA
@@ -1989,7 +1989,7 @@ public class RegistroFacturacionService {
 
         RegistroFacturacion registro =
                 registroRepository
-                        .findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+                        .findTopByFactura_IdAndEmpresa_IdAndTipoRegistroOrderByIdDesc(
                                 facturaId,
                                 empresaId,
                                 tipoRegistro

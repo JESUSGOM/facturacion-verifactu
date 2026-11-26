@@ -151,7 +151,7 @@ class QrFacturaServiceTest {
 
         when(
                 registroRepository
-                        .findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+                        .findTopByFactura_IdAndEmpresa_IdAndTipoRegistroOrderByIdDesc(
                                 100L,
                                 1L,
                                 TipoRegistroFacturacion.ALTA
@@ -225,7 +225,7 @@ class QrFacturaServiceTest {
 
         when(
                 registroRepository
-                        .findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+                        .findTopByFactura_IdAndEmpresa_IdAndTipoRegistroOrderByIdDesc(
                                 100L,
                                 1L,
                                 TipoRegistroFacturacion.ALTA

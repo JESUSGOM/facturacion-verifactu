@@ -176,7 +176,7 @@ class RegistroFacturacionAnulacionServiceTest {
 
         when(
                 registroRepository
-                        .findByFactura_IdAndEmpresa_IdAndTipoRegistro(
+                        .findTopByFactura_IdAndEmpresa_IdAndTipoRegistroOrderByIdDesc(
                                 15L,
                                 1L,
                                 TipoRegistroFacturacion.ALTA
