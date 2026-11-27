@@ -34,7 +34,7 @@ class EmpresaServiceTest {
         Empresa empresa = empresaBase();
 
         EmpresaRequest request = request(
-                " b87654321 ",
+                " a28232692 ",
                 " Empresa modificada "
         );
 
@@ -46,7 +46,7 @@ class EmpresaServiceTest {
 
         when(
                 empresaRepository.existsByNif(
-                        "B87654321"
+                        "A28232692"
                 )
         ).thenReturn(false);
 
@@ -63,7 +63,7 @@ class EmpresaServiceTest {
                 );
 
         assertEquals(
-                "B87654321",
+                "A28232692",
                 empresa.getNif()
         );
 
@@ -73,7 +73,7 @@ class EmpresaServiceTest {
         );
 
         assertEquals(
-                "B87654321",
+                "A28232692",
                 response.nif()
         );
 
@@ -88,7 +88,7 @@ class EmpresaServiceTest {
         Empresa empresa = empresaBase();
 
         EmpresaRequest request = request(
-                "B99999999",
+                "A28232692",
                 "Empresa duplicada"
         );
 
@@ -100,7 +100,7 @@ class EmpresaServiceTest {
 
         when(
                 empresaRepository.existsByNif(
-                        "B99999999"
+                        "A28232692"
                 )
         ).thenReturn(true);
 

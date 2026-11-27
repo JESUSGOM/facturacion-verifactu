@@ -119,7 +119,7 @@ class ProdHttpSecurityConfigurationTest {
 
         assertArrayEquals(
                 new String[]{
-                        "prod & !aeat-pre"
+                        "prod & !desktop & !aeat-pre & !multitenant-central"
                 },
                 profile.value()
         );
