@@ -83,7 +83,7 @@ class DeclaracionResponsableResourceTest {
 
             assertTrue(
                     html.contains(
-                            "1.0.3.0"
+                            "1.0.4.0"
                     )
             );
 
@@ -113,7 +113,7 @@ class DeclaracionResponsableResourceTest {
 
             assertTrue(
                     html.contains(
-                            "23 de noviembre de 2026"
+                            "27 de noviembre de 2026"
                     )
             );
 

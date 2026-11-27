@@ -8,7 +8,7 @@ $backend =
 Set-Location $backend
 
 $version =
-    "1.0.3.0"
+    "1.0.4.0"
 
 $wixDir =
     "C:\Tools\WiX-3.14.1"
@@ -199,15 +199,15 @@ try {
 
     if (
         -not $declaracion.Contains(
-            "1.0.3.0"
+            "1.0.4.0"
         )
     ) {
-        throw "La Declaracion del JAR no contiene la version 1.0.3.0."
+        throw "La Declaracion del JAR no contiene la version 1.0.4.0."
     }
 
     if (
         -not $declaracion.Contains(
-            "23 de noviembre de 2026"
+            "27 de noviembre de 2026"
         )
     ) {
         throw "Fecha incorrecta en la Declaracion del JAR."
@@ -217,7 +217,7 @@ finally {
     $zip.Dispose()
 }
 
-Write-Host "Declaracion JAR : 1.0.3.0 OK"
+Write-Host "Declaracion JAR : 1.0.4.0 OK"
 Write-Host ""
 
 # ============================================================

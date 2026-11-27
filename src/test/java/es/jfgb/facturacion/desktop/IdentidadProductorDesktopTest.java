@@ -84,7 +84,7 @@ class IdentidadProductorDesktopTest {
         );
 
         assertEquals(
-                "1.0.3.0",
+                "1.0.4.0",
                 propiedades.getProperty(
                         "verifactu.sistema.version"
                 )
