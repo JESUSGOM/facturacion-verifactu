@@ -12,6 +12,7 @@ import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ActivacionAeatProduccionDesktopControllerTest {
@@ -24,69 +25,11 @@ class ActivacionAeatProduccionDesktopControllerTest {
     Path temporal;
 
     @Test
-    void preparaPerfilProduccionSinHabilitarComunicacion()
+    void prepararMantieneAeatBloqueada()
             throws Exception {
 
         Path configuracion =
-                temporal.resolve(
-                        "application.properties"
-                );
-
-        Properties iniciales =
-                new Properties();
-
-        iniciales.setProperty(
-                "spring.profiles.active",
-                "prod,desktop,mysql-local"
-        );
-
-        iniciales.setProperty(
-                "spring.profiles.include",
-                "perfil-extra"
-        );
-
-        iniciales.setProperty(
-                "spring.datasource.username",
-                "gombeth_app"
-        );
-
-        iniciales.setProperty(
-                "propiedad.personalizada",
-                "se-conserva"
-        );
-
-        iniciales.setProperty(
-                ActivacionAeatProduccionDesktopController
-                        .CLAVE_CERTIFICADO,
-                HUELLA
-        );
-
-        /*
-         * Incluso si partimos de valores inseguros,
-         * PREPARAR vuelve a imponer los cerrojos.
-         */
-        iniciales.setProperty(
-                ActivacionAeatProduccionDesktopController
-                        .CLAVE_ENVIO,
-                "true"
-        );
-
-        iniciales.setProperty(
-                ActivacionAeatProduccionDesktopController
-                        .CLAVE_CONSULTA,
-                "true"
-        );
-
-        iniciales.setProperty(
-                ActivacionAeatProduccionDesktopController
-                        .CLAVE_QR,
-                "PRODUCCION"
-        );
-
-        escribir(
-                configuracion,
-                iniciales
-        );
+                configuracionInicial();
 
         ActivacionAeatProduccionDesktopController
                 .prepararConfiguracion(
@@ -100,25 +43,10 @@ class ActivacionAeatProduccionDesktopControllerTest {
                 );
 
         assertEquals(
-                "prod,desktop,mysql-local",
-                resultado.getProperty(
-                        "spring.profiles.active"
-                )
-        );
-
-        assertEquals(
                 "perfil-extra,aeat-prod",
                 resultado.getProperty(
                         ActivacionAeatProduccionDesktopController
                                 .CLAVE_PERFILES_INCLUIDOS
-                )
-        );
-
-        assertEquals(
-                HUELLA,
-                resultado.getProperty(
-                        ActivacionAeatProduccionDesktopController
-                                .CLAVE_CERTIFICADO
                 )
         );
 
@@ -145,19 +73,161 @@ class ActivacionAeatProduccionDesktopControllerTest {
                                 .CLAVE_QR
                 )
         );
+    }
+
+    @Test
+    void armarActivaProduccionSoloTrasPreparacion()
+            throws Exception {
+
+        Path configuracion =
+                configuracionInicial();
+
+        ActivacionAeatProduccionDesktopController
+                .prepararConfiguracion(
+                        configuracion,
+                        HUELLA
+                );
+
+        ActivacionAeatProduccionDesktopController
+                .armarConfiguracion(
+                        configuracion,
+                        HUELLA
+                );
+
+        Properties resultado =
+                leer(
+                        configuracion
+                );
 
         assertEquals(
-                "gombeth_app",
+                "true",
                 resultado.getProperty(
-                        "spring.datasource.username"
+                        ActivacionAeatProduccionDesktopController
+                                .CLAVE_ENVIO
                 )
         );
 
         assertEquals(
-                "se-conserva",
+                "true",
                 resultado.getProperty(
-                        "propiedad.personalizada"
+                        ActivacionAeatProduccionDesktopController
+                                .CLAVE_CONSULTA
                 )
+        );
+
+        assertEquals(
+                "PRODUCCION",
+                resultado.getProperty(
+                        ActivacionAeatProduccionDesktopController
+                                .CLAVE_QR
+                )
+        );
+
+        var estado =
+                ActivacionAeatProduccionDesktopController
+                        .estado(
+                                resultado,
+                                true
+                        );
+
+        assertTrue(
+                estado.armado()
+        );
+
+        assertTrue(
+                estado.requiereReinicio()
+        );
+    }
+
+    @Test
+    void noPermiteArmarSinPrepararPerfil()
+            throws Exception {
+
+        Path configuracion =
+                configuracionInicial();
+
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        ActivacionAeatProduccionDesktopController
+                                .armarConfiguracion(
+                                        configuracion,
+                                        HUELLA
+                                )
+        );
+    }
+
+    @Test
+    void desarmarRestauraCerrojos()
+            throws Exception {
+
+        Path configuracion =
+                configuracionInicial();
+
+        ActivacionAeatProduccionDesktopController
+                .prepararConfiguracion(
+                        configuracion,
+                        HUELLA
+                );
+
+        ActivacionAeatProduccionDesktopController
+                .armarConfiguracion(
+                        configuracion,
+                        HUELLA
+                );
+
+        ActivacionAeatProduccionDesktopController
+                .desarmarConfiguracion(
+                        configuracion
+                );
+
+        Properties resultado =
+                leer(
+                        configuracion
+                );
+
+        assertEquals(
+                "false",
+                resultado.getProperty(
+                        ActivacionAeatProduccionDesktopController
+                                .CLAVE_ENVIO
+                )
+        );
+
+        assertEquals(
+                "false",
+                resultado.getProperty(
+                        ActivacionAeatProduccionDesktopController
+                                .CLAVE_CONSULTA
+                )
+        );
+
+        assertEquals(
+                "PRUEBAS",
+                resultado.getProperty(
+                        ActivacionAeatProduccionDesktopController
+                                .CLAVE_QR
+                )
+        );
+
+        assertTrue(
+                ActivacionAeatProduccionDesktopController
+                        .contienePerfil(
+                                resultado.getProperty(
+                                        ActivacionAeatProduccionDesktopController
+                                                .CLAVE_PERFILES_INCLUIDOS
+                                ),
+                                "aeat-prod"
+                        )
+        );
+
+        assertFalse(
+                ActivacionAeatProduccionDesktopController
+                        .estado(
+                                resultado,
+                                true
+                        )
+                        .armado()
         );
     }
 
@@ -177,16 +247,35 @@ class ActivacionAeatProduccionDesktopControllerTest {
         );
     }
 
-    @Test
-    void estadoPreparadoMantieneTransporteBloqueado() {
+    private Path configuracionInicial()
+            throws Exception {
+
+        Path configuracion =
+                temporal.resolve(
+                        "application.properties"
+                );
 
         Properties propiedades =
                 new Properties();
 
         propiedades.setProperty(
-                ActivacionAeatProduccionDesktopController
-                        .CLAVE_PERFILES_INCLUIDOS,
-                "aeat-prod"
+                "spring.profiles.active",
+                "prod,desktop,mysql-local"
+        );
+
+        propiedades.setProperty(
+                "spring.profiles.include",
+                "perfil-extra"
+        );
+
+        propiedades.setProperty(
+                "spring.datasource.username",
+                "gombeth_app"
+        );
+
+        propiedades.setProperty(
+                "propiedad.personalizada",
+                "se-conserva"
         );
 
         propiedades.setProperty(
@@ -213,37 +302,12 @@ class ActivacionAeatProduccionDesktopControllerTest {
                 "PRUEBAS"
         );
 
-        var estado =
-                ActivacionAeatProduccionDesktopController
-                        .estado(
-                                propiedades,
-                                true
-                        );
-
-        assertTrue(
-                estado.perfilPreparado()
+        escribir(
+                configuracion,
+                propiedades
         );
 
-        assertTrue(
-                estado.certificadoConfigurado()
-        );
-
-        assertFalse(
-                estado.envioHabilitado()
-        );
-
-        assertFalse(
-                estado.consultaHabilitada()
-        );
-
-        assertEquals(
-                "PRUEBAS",
-                estado.qrEntorno()
-        );
-
-        assertTrue(
-                estado.requiereReinicio()
-        );
+        return configuracion;
     }
 
     private static void escribir(

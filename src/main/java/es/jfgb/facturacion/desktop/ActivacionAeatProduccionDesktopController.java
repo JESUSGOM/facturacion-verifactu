@@ -15,19 +15,32 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Preparacion local y explicita del perfil AEAT PRODUCCION.
+ * Gestion local y explicita del modo AEAT PRODUCCION.
  *
- * Este controlador NO realiza ninguna conexion con AEAT.
+ * Este controlador NO realiza conexiones con AEAT.
  *
- * El bloque de preparacion:
+ * Flujo:
  *
- * - exige un certificado AEAT valido en Windows-MY;
- * - incorpora el perfil aeat-prod para el siguiente arranque;
- * - mantiene envio y consulta BLOQUEADOS;
- * - mantiene el QR en PRUEBAS.
+ * 1. PREPARAR
+ *    - exige certificado valido;
+ *    - incluye perfil aeat-prod;
+ *    - mantiene envio y consulta bloqueados;
+ *    - mantiene QR PRUEBAS.
  *
- * La comunicacion real se habilitara en un bloque posterior
- * mediante una accion separada y consciente.
+ * 2. ARMAR
+ *    - exige perfil aeat-prod preparado;
+ *    - exige certificado valido;
+ *    - habilita envio;
+ *    - habilita consulta;
+ *    - cambia QR a PRODUCCION.
+ *
+ * 3. DESARMAR
+ *    - bloquea envio;
+ *    - bloquea consulta;
+ *    - vuelve QR a PRUEBAS.
+ *
+ * Preparar, armar y desarmar solo modifican configuracion
+ * local. No ejecutan ninguna llamada a AEAT.
  */
 @RestController
 @Profile("desktop & !multitenant-central")
@@ -93,61 +106,21 @@ public class ActivacionAeatProduccionDesktopController {
                                     configuracion
                             );
 
-            String huella =
-                    propiedades.getProperty(
-                            CLAVE_CERTIFICADO,
-                            ""
-                    ).trim();
-
-            if (huella.isBlank()) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Debe configurar primero un certificado AEAT."
-                );
-            }
-
-            String huellaValidada;
-
-            try {
-
-                huellaValidada =
-                        CertificadosAeatDesktop
-                                .validarSeleccion(
-                                        huella
-                                );
-            }
-            catch (IllegalArgumentException e) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        e.getMessage(),
-                        e
-                );
-            }
-            catch (IllegalStateException e) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "El certificado AEAT configurado "
-                                + "no esta disponible o no es valido.",
-                        e
-                );
-            }
+            String huellaValidada =
+                    validarCertificadoConfigurado(
+                            propiedades
+                    );
 
             prepararConfiguracion(
                     configuracion,
                     huellaValidada
             );
 
-            Properties resultado =
+            return estado(
                     CertificadoAeatDesktopController
                             .cargarConfiguracion(
                                     configuracion
-                            );
-
-            return estado(
-                    resultado,
+                            ),
                     true
             );
         }
@@ -165,20 +138,150 @@ public class ActivacionAeatProduccionDesktopController {
         }
     }
 
+    @PostMapping("/armar")
+    public EstadoAeatProduccionResponse armar() {
+
+        Path configuracion =
+                rutaConfiguracionReal();
+
+        try {
+
+            Properties propiedades =
+                    CertificadoAeatDesktopController
+                            .cargarConfiguracion(
+                                    configuracion
+                            );
+
+            if (
+                    !contienePerfil(
+                            propiedades.getProperty(
+                                    CLAVE_PERFILES_INCLUIDOS,
+                                    ""
+                            ),
+                            PERFIL_AEAT_PROD
+                    )
+            ) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debe preparar AEAT PRODUCCION "
+                                + "antes de armarla."
+                );
+            }
+
+            String huellaValidada =
+                    validarCertificadoConfigurado(
+                            propiedades
+                    );
+
+            armarConfiguracion(
+                    configuracion,
+                    huellaValidada
+            );
+
+            return estado(
+                    CertificadoAeatDesktopController
+                            .cargarConfiguracion(
+                                    configuracion
+                            ),
+                    true
+            );
+        }
+        catch (ResponseStatusException e) {
+
+            throw e;
+        }
+        catch (IOException | IllegalStateException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se ha podido armar AEAT PRODUCCION.",
+                    e
+            );
+        }
+    }
+
+    @PostMapping("/desarmar")
+    public EstadoAeatProduccionResponse desarmar() {
+
+        Path configuracion =
+                rutaConfiguracionReal();
+
+        try {
+
+            desarmarConfiguracion(
+                    configuracion
+            );
+
+            return estado(
+                    CertificadoAeatDesktopController
+                            .cargarConfiguracion(
+                                    configuracion
+                            ),
+                    true
+            );
+        }
+        catch (IOException | IllegalStateException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se ha podido desarmar AEAT PRODUCCION.",
+                    e
+            );
+        }
+    }
+
+    private static String validarCertificadoConfigurado(
+            Properties propiedades) {
+
+        String huella =
+                propiedades.getProperty(
+                        CLAVE_CERTIFICADO,
+                        ""
+                ).trim();
+
+        if (huella.isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debe configurar primero un certificado AEAT."
+            );
+        }
+
+        try {
+
+            return CertificadosAeatDesktop
+                    .validarSeleccion(
+                            huella
+                    );
+        }
+        catch (IllegalArgumentException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage(),
+                    e
+            );
+        }
+        catch (IllegalStateException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El certificado AEAT configurado "
+                            + "no esta disponible o no es valido.",
+                    e
+            );
+        }
+    }
+
     static void prepararConfiguracion(
             Path configuracion,
             String huellaValidada)
             throws IOException {
 
-        if (
-                huellaValidada == null
-                        || huellaValidada.isBlank()
-        ) {
-
-            throw new IllegalArgumentException(
-                    "El certificado AEAT es obligatorio."
-            );
-        }
+        validarHuella(
+                huellaValidada
+        );
 
         String huellaNormalizada =
                 CertificadosAeatDesktop
@@ -208,11 +311,98 @@ public class ActivacionAeatProduccionDesktopController {
                 )
         );
 
-        /*
-         * CERROJOS DEL BLOQUE 60F7A.
-         *
-         * Preparar el perfil NO habilita ninguna comunicacion.
-         */
+        bloquearComunicacion(
+                propiedades
+        );
+
+        guardar(
+                configuracion,
+                propiedades
+        );
+    }
+
+    static void armarConfiguracion(
+            Path configuracion,
+            String huellaValidada)
+            throws IOException {
+
+        validarHuella(
+                huellaValidada
+        );
+
+        Properties propiedades =
+                CertificadoAeatDesktopController
+                        .cargarConfiguracion(
+                                configuracion
+                        );
+
+        if (
+                !contienePerfil(
+                        propiedades.getProperty(
+                                CLAVE_PERFILES_INCLUIDOS,
+                                ""
+                        ),
+                        PERFIL_AEAT_PROD
+                )
+        ) {
+
+            throw new IllegalStateException(
+                    "AEAT PRODUCCION no esta preparada."
+            );
+        }
+
+        propiedades.setProperty(
+                CLAVE_CERTIFICADO,
+                CertificadosAeatDesktop
+                        .normalizarHuella(
+                                huellaValidada
+                        )
+        );
+
+        propiedades.setProperty(
+                CLAVE_ENVIO,
+                "true"
+        );
+
+        propiedades.setProperty(
+                CLAVE_CONSULTA,
+                "true"
+        );
+
+        propiedades.setProperty(
+                CLAVE_QR,
+                "PRODUCCION"
+        );
+
+        guardar(
+                configuracion,
+                propiedades
+        );
+    }
+
+    static void desarmarConfiguracion(
+            Path configuracion)
+            throws IOException {
+
+        Properties propiedades =
+                CertificadoAeatDesktopController
+                        .cargarConfiguracion(
+                                configuracion
+                        );
+
+        bloquearComunicacion(
+                propiedades
+        );
+
+        guardar(
+                configuracion,
+                propiedades
+        );
+    }
+
+    private static void bloquearComunicacion(
+            Properties propiedades) {
+
         propiedades.setProperty(
                 CLAVE_ENVIO,
                 "false"
@@ -227,12 +417,32 @@ public class ActivacionAeatProduccionDesktopController {
                 CLAVE_QR,
                 "PRUEBAS"
         );
+    }
+
+    private static void guardar(
+            Path configuracion,
+            Properties propiedades)
+            throws IOException {
 
         ConfiguracionInicialDesktop
                 .guardarConfiguracion(
                         configuracion,
                         propiedades
                 );
+    }
+
+    private static void validarHuella(
+            String huella) {
+
+        if (
+                huella == null
+                        || huella.isBlank()
+        ) {
+
+            throw new IllegalArgumentException(
+                    "El certificado AEAT es obligatorio."
+            );
+        }
     }
 
     static String incluirPerfil(
@@ -278,15 +488,12 @@ public class ActivacionAeatProduccionDesktopController {
             Properties propiedades,
             boolean requiereReinicio) {
 
-        String perfiles =
-                propiedades.getProperty(
-                        CLAVE_PERFILES_INCLUIDOS,
-                        ""
-                );
-
         boolean perfilPreparado =
                 contienePerfil(
-                        perfiles,
+                        propiedades.getProperty(
+                                CLAVE_PERFILES_INCLUIDOS,
+                                ""
+                        ),
                         PERFIL_AEAT_PROD
                 );
 
@@ -318,12 +525,22 @@ public class ActivacionAeatProduccionDesktopController {
                         "PRUEBAS"
                 );
 
+        boolean armado =
+                perfilPreparado
+                        && certificadoConfigurado
+                        && envioHabilitado
+                        && consultaHabilitada
+                        && "PRODUCCION".equalsIgnoreCase(
+                                qrEntorno
+                        );
+
         return new EstadoAeatProduccionResponse(
                 perfilPreparado,
                 certificadoConfigurado,
                 envioHabilitado,
                 consultaHabilitada,
                 qrEntorno,
+                armado,
                 requiereReinicio
         );
     }
@@ -385,6 +602,7 @@ public class ActivacionAeatProduccionDesktopController {
             boolean envioHabilitado,
             boolean consultaHabilitada,
             String qrEntorno,
+            boolean armado,
             boolean requiereReinicio) {
     }
 }
