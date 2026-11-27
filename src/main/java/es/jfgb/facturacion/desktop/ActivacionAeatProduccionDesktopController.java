@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -64,6 +65,9 @@ public class ActivacionAeatProduccionDesktopController {
 
     static final String CLAVE_QR =
             "verifactu.qr.entorno";
+
+    static final String CONFIRMACION_ARMADO =
+            "ACTIVAR PRODUCCION AEAT";
 
     @GetMapping
     public EstadoAeatProduccionResponse obtener() {
@@ -139,7 +143,14 @@ public class ActivacionAeatProduccionDesktopController {
     }
 
     @PostMapping("/armar")
-    public EstadoAeatProduccionResponse armar() {
+    public EstadoAeatProduccionResponse armar(
+            @RequestBody ArmadoAeatProduccionRequest request) {
+
+        validarConfirmacionArmado(
+                request == null
+                        ? null
+                        : request.confirmacion()
+        );
 
         Path configuracion =
                 rutaConfiguracionReal();
@@ -227,6 +238,24 @@ public class ActivacionAeatProduccionDesktopController {
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se ha podido desarmar AEAT PRODUCCION.",
                     e
+            );
+        }
+    }
+
+    static void validarConfirmacionArmado(
+            String confirmacion) {
+
+        String valor =
+                confirmacion == null
+                        ? ""
+                        : confirmacion.trim();
+
+        if (!CONFIRMACION_ARMADO.equals(valor)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debe confirmar exactamente: "
+                            + CONFIRMACION_ARMADO
             );
         }
     }
@@ -594,6 +623,10 @@ public class ActivacionAeatProduccionDesktopController {
                 .rutaConfiguracion(
                         localAppData
                 );
+    }
+
+    public record ArmadoAeatProduccionRequest(
+            String confirmacion) {
     }
 
     public record EstadoAeatProduccionResponse(

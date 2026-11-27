@@ -232,6 +232,42 @@ class ActivacionAeatProduccionDesktopControllerTest {
     }
 
     @Test
+    void exigeConfirmacionExactaParaArmar() {
+
+        ActivacionAeatProduccionDesktopController
+                .validarConfirmacionArmado(
+                        "ACTIVAR PRODUCCION AEAT"
+                );
+
+        assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () ->
+                        ActivacionAeatProduccionDesktopController
+                                .validarConfirmacionArmado(
+                                        "activar produccion aeat"
+                                )
+        );
+
+        assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () ->
+                        ActivacionAeatProduccionDesktopController
+                                .validarConfirmacionArmado(
+                                        ""
+                                )
+        );
+
+        assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () ->
+                        ActivacionAeatProduccionDesktopController
+                                .validarConfirmacionArmado(
+                                        null
+                                )
+        );
+    }
+
+    @Test
     void incluirPerfilNoDuplicaAeatProd() {
 
         String resultado =
