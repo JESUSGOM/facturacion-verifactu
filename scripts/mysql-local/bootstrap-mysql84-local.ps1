@@ -57,6 +57,11 @@ $BootstrapRoot =
         $ConfigDir `
         "mysql-root-bootstrap.dat"
 
+$ConfigurarBackupScript =
+    Join-Path `
+        $PSScriptRoot `
+        "configurar-backup-automatico.ps1"
+
 $ServicioActual =
     Get-Service `
         -Name $Servicio `
@@ -90,6 +95,37 @@ if (
 ) {
 
     Write-Host "MySQL local            : YA PREPARADO"
+
+    if ($Ejecutar) {
+
+        if ([string]::IsNullOrWhiteSpace($AppExe)) {
+            throw "Falta AppExe para configurar backup."
+        }
+
+        if (-not (Test-Path -LiteralPath $AppExe)) {
+            throw "No existe Gombeth Factura.exe: $AppExe"
+        }
+
+        if (-not (Test-Path -LiteralPath $ConfigurarBackupScript)) {
+            throw "No existe configurar-backup-automatico.ps1."
+        }
+
+        & powershell.exe `
+            -NoProfile `
+            -ExecutionPolicy Bypass `
+            -File $ConfigurarBackupScript `
+            -AppExe $AppExe `
+            -Ejecutar
+
+        if ($LASTEXITCODE -ne 0) {
+            throw (
+                "Configuracion backup automatico fallo. ExitCode=" +
+                $LASTEXITCODE
+            )
+        }
+
+        Write-Host "Backup automatico      : OK"
+    }
 
     exit 0
 }
@@ -590,6 +626,26 @@ try {
         -LiteralPath $BootstrapRoot `
         -Force
 
+    if (-not (Test-Path -LiteralPath $ConfigurarBackupScript)) {
+        throw "No existe configurar-backup-automatico.ps1."
+    }
+
+    & powershell.exe `
+        -NoProfile `
+        -ExecutionPolicy Bypass `
+        -File $ConfigurarBackupScript `
+        -AppExe $AppExe `
+        -Ejecutar
+
+    if ($LASTEXITCODE -ne 0) {
+        throw (
+            "Configuracion backup automatico fallo. ExitCode=" +
+            $LASTEXITCODE
+        )
+    }
+
+    Write-Host "Backup automatico      : OK"
+
     Write-Host ""
     Write-Host "============================================================"
     Write-Host " MYSQL LOCAL: BOOTSTRAP OK"
@@ -600,6 +656,7 @@ try {
     Write-Host "gombeth_app            : APROVISIONADO"
     Write-Host "Credencial runtime     : DPAPI"
     Write-Host "Bootstrap root         : ELIMINADO"
+    Write-Host "Backup automatico      : CONFIGURADO"
     Write-Host "AEAT                   : NO"
     Write-Host "============================================================"
 }

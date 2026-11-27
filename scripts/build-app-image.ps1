@@ -332,6 +332,11 @@ $instalarMysqlOrigen =
         $mysqlLocalOrigen `
         "instalar-mysql84-local.ps1"
 
+$configurarBackupOrigen =
+    Join-Path `
+        $mysqlLocalOrigen `
+        "configurar-backup-automatico.ps1"
+
 $mysqlPayloadOrigen =
     Join-Path `
         $backend `
@@ -344,7 +349,8 @@ $vcPayloadOrigen =
 
 foreach ($archivo in @(
     $bootstrapMysqlOrigen,
-    $instalarMysqlOrigen
+    $instalarMysqlOrigen,
+    $configurarBackupOrigen
 )) {
 
     if (-not (Test-Path -LiteralPath $archivo)) {
@@ -445,6 +451,15 @@ Copy-Item `
         Join-Path `
             $mysqlLocalDestino `
             "instalar-mysql84-local.ps1"
+    ) `
+    -Force
+
+Copy-Item `
+    -LiteralPath $configurarBackupOrigen `
+    -Destination (
+        Join-Path `
+            $mysqlLocalDestino `
+            "configurar-backup-automatico.ps1"
     ) `
     -Force
 
