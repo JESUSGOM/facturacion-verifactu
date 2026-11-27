@@ -268,8 +268,26 @@ $jpackageArgs =
         "-Dspring.flyway.enabled=false",
 
         "--java-options",
-        "-Dspring.flyway.clean-disabled=true",
+        "-Dspring.flyway.clean-disabled=true"
+    )
 
+
+#
+# En la distribucion comercial BLOQUEADA no se fijan
+# verifactu.envio-habilitado, verifactu.consulta-habilitada
+# ni verifactu.qr.entorno como propiedades JVM.
+#
+# De esta forma:
+#
+# - application.properties mantiene los defaults seguros;
+# - la configuracion local puede activarlos posteriormente
+#   mediante una accion explicita;
+# - PRE y PRODUCCION construidos expresamente siguen pudiendo
+#   fijar los valores en el launcher.
+#
+if ($modoAeat -ne "BLOQUEADO") {
+
+    $jpackageArgs += @(
         "--java-options",
         "-Dverifactu.envio-habilitado=$envioAeat",
 
@@ -279,6 +297,7 @@ $jpackageArgs =
         "--java-options",
         "-Dverifactu.qr.entorno=$qrEntorno"
     )
+}
 
 
 & $jpackage.Source @jpackageArgs

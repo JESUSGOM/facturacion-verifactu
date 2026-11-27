@@ -299,40 +299,59 @@ if (
 
 Write-Host "Perfil comercial : prod,desktop,mysql-local"
 
-$seguridadEsperada = @(
-    "-Dverifactu.envio-habilitado=false",
-    "-Dverifactu.consulta-habilitada=false",
-    "-Dverifactu.qr.entorno=PRUEBAS"
+$propiedadesLauncherProhibidas = @(
+    "-Dverifactu.envio-habilitado=",
+    "-Dverifactu.consulta-habilitada=",
+    "-Dverifactu.qr.entorno="
 )
 
-foreach ($valor in $seguridadEsperada) {
+foreach ($prefijo in $propiedadesLauncherProhibidas) {
 
-    if (-not $configLauncher.Contains($valor)) {
+    if ($configLauncher.Contains($prefijo)) {
 
-        throw `
-            "SEGURIDAD: falta en launcher: $valor"
+        throw (
+            "SEGURIDAD: la distribucion comercial no debe " +
+            "fijar en el launcher: $prefijo"
+        )
     }
 }
 
-if (
-    $configLauncher.Contains(
-        "-Dverifactu.envio-habilitado=true"
-    )
-) {
-    throw "SEGURIDAD: envio AEAT habilitado inesperadamente."
+$applicationProperties =
+    Join-Path `
+        $backend `
+        "src\main\resources\application.properties"
+
+if (-not (Test-Path -LiteralPath $applicationProperties)) {
+    throw "No existe application.properties."
 }
 
-if (
-    $configLauncher.Contains(
-        "-Dverifactu.consulta-habilitada=true"
-    )
-) {
-    throw "SEGURIDAD: consulta AEAT habilitada inesperadamente."
+$defaults =
+    Get-Content `
+        $applicationProperties `
+        -Raw `
+        -Encoding UTF8
+
+$defaultsSeguros = @(
+    'verifactu.envio-habilitado=${VERIFACTU_ENVIO_HABILITADO:false}',
+    'verifactu.consulta-habilitada=${VERIFACTU_CONSULTA_HABILITADA:false}',
+    'verifactu.qr.entorno=${VERIFACTU_QR_ENTORNO:PRUEBAS}'
+)
+
+foreach ($valor in $defaultsSeguros) {
+
+    if (-not $defaults.Contains($valor)) {
+
+        throw (
+            "SEGURIDAD: falta default seguro: " +
+            $valor
+        )
+    }
 }
 
-Write-Host "Envio AEAT      : BLOQUEADO"
-Write-Host "Consulta AEAT   : BLOQUEADA"
-Write-Host "QR              : PRUEBAS"
+Write-Host "Envio AEAT      : BLOQUEADO POR DEFAULT"
+Write-Host "Consulta AEAT   : BLOQUEADA POR DEFAULT"
+Write-Host "QR              : PRUEBAS POR DEFAULT"
+Write-Host "Launcher        : ACTIVABLE"
 Write-Host ""
 
 # ============================================================
